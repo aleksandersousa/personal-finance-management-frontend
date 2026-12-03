@@ -1,105 +1,152 @@
 'use client';
 
 import { useState, useTransition, useRef, useEffect } from 'react';
+import { ArrowUpIcon, SparkleIcon } from '@phosphor-icons/react';
 import { aiChatAction } from '@/presentation/actions';
 import { AiChatMessage } from '@/domain/models';
-import { PaperPlaneRightIcon } from '@phosphor-icons/react';
+import { cn } from '@/lib/utils';
+
+const SUGGESTIONS = [
+  'Quanto gastei este mês?',
+  'Quais contas vencem esta semana?',
+  'Qual categoria mais pesa no meu orçamento?',
+  'Como posso economizar no próximo mês?',
+];
 
 export function AiChatContainer() {
   const [messages, setMessages] = useState<AiChatMessage[]>([]);
   const [isPending, startTransition] = useTransition();
-  const [feedback, setFeedback] = useState<{
-    type: 'success' | 'error' | null;
-    message: string;
-  }>({ type: null, message: '' });
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+    messagesEndRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'end',
+    });
+  }, [messages, isPending]);
 
-  const handleSubmit = async (question: string) => {
-    setFeedback({ type: null, message: '' });
-
-    const userMessage: AiChatMessage = {
-      role: 'user',
-      content: question,
-      timestamp: new Date(),
-    };
-    setMessages(prev => [...prev, userMessage]);
+  const handleSubmit = (question: string) => {
+    setMessages(prev => [
+      ...prev,
+      { role: 'user', content: question, timestamp: new Date() },
+    ]);
 
     startTransition(async () => {
       try {
         const response = await aiChatAction({ question });
-        const assistantMessage: AiChatMessage = {
-          role: 'assistant',
-          content: response?.answer ?? '',
-          timestamp: new Date(),
-        };
-        setMessages(prev => [...prev, assistantMessage]);
-        setFeedback({ type: null, message: '' });
+        setMessages(prev => [
+          ...prev,
+          {
+            role: 'assistant',
+            content: response?.answer ?? '',
+            timestamp: new Date(),
+          },
+        ]);
       } catch (error) {
         console.error(error);
-        const errorMessage: AiChatMessage = {
-          role: 'assistant',
-          content:
-            'Desculpe, ocorreu um erro ao processar sua pergunta. Tente novamente.',
-          timestamp: new Date(),
-        };
-        setMessages(prev => [...prev, errorMessage]);
-        setFeedback({
-          type: 'error',
-          message: 'Erro ao obter resposta. Tente novamente.',
-        });
+        setMessages(prev => [
+          ...prev,
+          {
+            role: 'assistant',
+            content:
+              'Não consegui responder agora. Tente novamente em instantes.',
+            timestamp: new Date(),
+          },
+        ]);
       }
     });
   };
 
   return (
-    <div className='flex flex-col gap-4 flex-1 min-h-0'>
-      <div className='space-y-3 flex-1 overflow-y-auto min-h-0 px-2 py-4 rounded-xl'>
+    <div className='flex min-h-0 flex-1 flex-col'>
+      <div
+        className='min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6'
+        aria-live='polite'
+      >
         {messages.length === 0 ? (
-          <div className='flex items-center justify-center h-full text-neutral-400 text-sm'>
-            Nenhuma mensagem ainda. Comece a conversar!
+          <div className='flex h-full flex-col items-center justify-center text-center'>
+            <span className='mb-4 flex size-12 items-center justify-center rounded-2xl bg-primary-soft text-primary'>
+              <SparkleIcon className='size-6' weight='fill' />
+            </span>
+            <h2 className='text-base font-semibold text-foreground'>
+              Pergunte sobre suas finanças
+            </h2>
+            <p className='mt-1 max-w-sm text-sm text-muted-foreground'>
+              Respostas baseadas nas suas transações e categorias.
+            </p>
+            <div className='mt-6 flex max-w-lg flex-wrap justify-center gap-2'>
+              {SUGGESTIONS.map(suggestion => (
+                <button
+                  key={suggestion}
+                  type='button'
+                  onClick={() => handleSubmit(suggestion)}
+                  className='rounded-full border border-border bg-surface/60 px-3.5 py-2 text-sm text-foreground transition-colors hover:bg-surface-muted'
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
-          messages.map((message, index) => (
-            <div
-              key={index}
-              className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
-            >
-              <div
-                className={`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl shadow-sm ${
-                  message.role === 'user'
-                    ? 'bg-success text-white rounded-tr-md'
-                    : 'bg-neutral-200 text-neutral-900 rounded-tl-md'
-                }`}
-              >
-                <p className='text-sm leading-relaxed'>{message.content}</p>
-                <p className='text-xs opacity-60 mt-1 text-right'>
-                  {message.timestamp.toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </p>
+          <div className='space-y-4'>
+            {messages.map((message, index) => {
+              const isUser = message.role === 'user';
+              return (
+                <div
+                  key={index}
+                  className={cn(
+                    'flex animate-fade-up',
+                    isUser ? 'justify-end' : 'justify-start'
+                  )}
+                >
+                  <div
+                    className={cn(
+                      'max-w-[85%] rounded-2xl px-4 py-2.5 sm:max-w-[70%]',
+                      isUser
+                        ? 'rounded-br-md bg-primary text-primary-foreground'
+                        : 'rounded-bl-md bg-surface-muted text-foreground'
+                    )}
+                  >
+                    <p className='whitespace-pre-wrap text-sm leading-relaxed'>
+                      {message.content}
+                    </p>
+                    <p
+                      className={cn(
+                        'mt-1 text-right text-[0.6875rem]',
+                        isUser
+                          ? 'text-primary-foreground/70'
+                          : 'text-subtle-foreground'
+                      )}
+                    >
+                      {message.timestamp.toLocaleTimeString('pt-BR', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+            {isPending && (
+              <div className='flex justify-start' role='status'>
+                <div className='flex items-center gap-1 rounded-2xl rounded-bl-md bg-surface-muted px-4 py-3.5'>
+                  {[0, 150, 300].map(delay => (
+                    <span
+                      key={delay}
+                      className='size-1.5 animate-bounce rounded-full bg-subtle-foreground'
+                      style={{ animationDelay: `${delay}ms` }}
+                    />
+                  ))}
+                  <span className='sr-only'>Pensando...</span>
+                </div>
               </div>
-            </div>
-          ))
+            )}
+          </div>
         )}
         <div ref={messagesEndRef} />
       </div>
 
-      {feedback.type === 'error' && (
-        <div className='p-3 rounded-lg shrink-0 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 text-sm'>
-          {feedback.message}
-        </div>
-      )}
-
-      <div className='shrink-0'>
+      <div className='shrink-0 border-t border-border p-3 sm:p-4'>
         <AiChatForm onSubmit={handleSubmit} isLoading={isPending} />
       </div>
     </div>
@@ -116,38 +163,32 @@ function AiChatForm({ onSubmit, isLoading }: AiChatFormProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (question.trim()) {
+    if (question.trim() && !isLoading) {
       onSubmit(question.trim());
       setQuestion('');
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className='flex items-end gap-2'>
-      <div className='flex-1 bg-background-secondary rounded-full border border-border-foreground px-4 py-2 flex items-center shadow-sm'>
-        <input
-          type='text'
-          value={question}
-          onChange={e => setQuestion(e.target.value)}
-          placeholder='Digite sua mensagem...'
-          className='flex-1 bg-transparent outline-none text-sm text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400'
-          disabled={isLoading}
-        />
-      </div>
+    <form
+      onSubmit={handleSubmit}
+      className='flex items-center gap-2 rounded-[var(--radius-control)] border border-input bg-surface/70 py-1.5 pl-4 pr-1.5 transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-4 focus-within:ring-ring/15'
+    >
+      <input
+        type='text'
+        value={question}
+        onChange={e => setQuestion(e.target.value)}
+        placeholder='Pergunte algo sobre seu dinheiro...'
+        aria-label='Mensagem'
+        className='min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-subtle-foreground sm:text-sm'
+      />
       <button
         type='submit'
         disabled={isLoading || !question.trim()}
-        className='size-10 rounded-full bg-success hover:bg-success/90 disabled:bg-neutral-300 disabled:cursor-not-allowed flex items-center justify-center transition-colors shadow-sm shrink-0'
+        className='flex size-9 shrink-0 items-center justify-center rounded-[calc(var(--radius-control)-0.25rem)] bg-primary text-primary-foreground transition-[background-color,opacity] hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40'
         aria-label='Enviar mensagem'
       >
-        {isLoading ? (
-          <div className='size-5 border-2 border-white border-t-transparent rounded-full animate-spin' />
-        ) : (
-          <PaperPlaneRightIcon
-            className='size-5 text-neutral-0'
-            weight='fill'
-          />
-        )}
+        <ArrowUpIcon className='size-4' weight='bold' />
       </button>
     </form>
   );

@@ -1,31 +1,37 @@
-'use client';
+import { AppShell } from '@/presentation/components/client/app-shell';
+import { getMonthlySummary } from '@/presentation/actions/dashboard/cached-loaders';
+import {
+  buildAlerts,
+  buildUnpaidBills,
+  getCurrentMonth,
+  getCurrentUser,
+  isRedirectError,
+} from '@/presentation/helpers';
+import { makeNextCookiesStorageAdapter } from '@/main/factories/storage/next-cookie-storage-adapter-factory';
 
-import { NavigationDrawer, TopBar } from '@/presentation/components';
-import { usePathname } from 'next/navigation';
+const loadAttentionCount = async () => {
+  try {
+    const summary = await getMonthlySummary(getCurrentMonth());
+    return buildAlerts(buildUnpaidBills(summary)).attentionCount;
+  } catch (error) {
+    if (isRedirectError(error)) throw error;
+    return 0;
+  }
+};
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
-
-  const isDashboard = pathname === '/dashboard';
-
-  if (isDashboard) {
-    return (
-      <>
-        <NavigationDrawer />
-        {children}
-      </>
-    );
-  }
+  const [user, attentionCount] = await Promise.all([
+    getCurrentUser(makeNextCookiesStorageAdapter()).catch(() => null),
+    loadAttentionCount(),
+  ]);
 
   return (
-    <>
-      <TopBar />
-      <NavigationDrawer />
+    <AppShell user={user} attentionCount={attentionCount}>
       {children}
-    </>
+    </AppShell>
   );
 }

@@ -1,25 +1,49 @@
 @theme {
-  /* Light theme semantic colors */
-  --color-background: var(--color-neutral-50);
-  --color-background-secondary: var(--color-neutral-0);
-  --color-foreground: var(--color-neutral-900);
-  --color-foreground-secondary: var(--color-neutral-500);
+  --color-background: #f3f5fa;
+  --color-foreground: #0f172a;
+  --color-muted-foreground: #475569;
+  --color-subtle-foreground: #5b6b80;
 
-  --color-border-foreground: var(--color-neutral-200);
-  --color-border-input: var(--color-neutral-300);
+  --color-surface: #ffffff;
+  --color-surface-muted: #eef2f8;
 
-  --color-badge-background: var(--color-neutral-400);
-  --color-progress-background: color-mix(
-    in srgb,
-    var(--color-neutral-300) 50%,
-    transparent
-  );
+  --color-glass: rgb(255 255 255 / 0.62);
+  --color-glass-strong: rgb(255 255 255 / 0.86);
+  --color-glass-border: rgb(255 255 255 / 0.8);
 
-  --color-card-background: color-mix(
-    in srgb,
-    var(--color-neutral-200) 40%,
-    transparent
-  );
+  --color-border: rgb(15 23 42 / 0.08);
+  --color-input: rgb(15 23 42 / 0.14);
+  --color-ring: #2563eb;
+  --color-overlay: rgb(15 23 42 / 0.28);
 
-  --color-button-hover: var(--color-neutral-200);
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-primary-foreground: #ffffff;
+  --color-primary-soft: rgb(37 99 235 / 0.1);
+
+  --color-success: #047857;
+  --color-success-solid: #059669;
+  --color-success-soft: rgb(16 185 129 / 0.12);
+
+  --color-warning: #b45309;
+  --color-warning-solid: #d97706;
+  --color-warning-soft: rgb(245 158 11 / 0.14);
+
+  --color-danger: #c81e1e;
+  --color-danger-solid: #dc2626;
+  --color-danger-foreground: #ffffff;
+  --color-danger-soft: rgb(239 68 68 / 0.1);
+
+  --color-glow-1: rgb(59 130 246 / 0.18);
+  --color-glow-2: rgb(16 185 129 / 0.1);
+  --color-glow-3: rgb(139 92 246 / 0.08);
+
+  --shadow-glass:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.7), 0 1px 2px 0 rgb(15 23 42 / 0.04),
+    0 12px 32px -12px rgb(15 23 42 / 0.14);
+  --shadow-elevated:
+    0 1px 2px 0 rgb(15 23 42 / 0.06), 0 8px 24px -8px rgb(15 23 42 / 0.16);
+  --shadow-float:
+    0 2px 6px -1px rgb(15 23 42 / 0.08), 0 24px 48px -12px rgb(15 23 42 / 0.28);
+  --shadow-primary: 0 8px 20px -6px rgb(37 99 235 / 0.45);
 }

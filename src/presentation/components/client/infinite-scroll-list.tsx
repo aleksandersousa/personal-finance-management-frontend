@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Loading } from '../ui';
+import { Loading } from '../ui/loading';
 
 type InfiniteScrollListProps<T> = {
   initialItems: T[];
@@ -14,6 +14,7 @@ type InfiniteScrollListProps<T> = {
   ) => Promise<{ items: T[]; page: number; totalPages: number; total: number }>;
   renderItem: (item: T, index: number) => React.ReactNode;
   className?: string;
+  listClassName?: string;
 };
 
 export function InfiniteScrollList<T>({
@@ -25,6 +26,7 @@ export function InfiniteScrollList<T>({
   loadPage,
   renderItem,
   className,
+  listClassName,
 }: InfiniteScrollListProps<T>) {
   const [items, setItems] = useState<T[]>(initialItems);
   const [currentPage, setCurrentPage] = useState(initialPage);
@@ -59,7 +61,7 @@ export function InfiniteScrollList<T>({
               setError(null);
             })
             .catch(() => {
-              setError('Erro ao carregar mais itens.');
+              setError('Não foi possível carregar mais itens.');
             })
             .finally(() => {
               setIsLoading(false);
@@ -82,13 +84,21 @@ export function InfiniteScrollList<T>({
 
   return (
     <div className={className}>
-      <div className='divide-y divide-neutral-200'>
+      <ul className={listClassName}>
         {items.map((item, index) => renderItem(item, index))}
-      </div>
+      </ul>
 
-      <div ref={sentinelRef} className='flex flex-col items-center py-4'>
-        {isLoading && <Loading size='sm' />}
-        {error && <span className='text-sm text-error mt-2'>{error}</span>}
+      <div ref={sentinelRef} className='flex flex-col items-center'>
+        {isLoading && (
+          <div className='py-4'>
+            <Loading size='sm' />
+          </div>
+        )}
+        {error && (
+          <span role='alert' className='py-3 text-sm text-danger'>
+            {error}
+          </span>
+        )}
       </div>
     </div>
   );
