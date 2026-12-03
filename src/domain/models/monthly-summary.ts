@@ -14,10 +14,25 @@ export interface AccumulatedSummaryDataModel {
   realBalance: number;
 }
 
+export interface OpenExpenseItemModel {
+  id: string;
+  description: string;
+  amount: number;
+  dueDate: string | Date;
+  categoryName: string | null;
+  recurrenceId: string | null;
+}
+
+export interface OpenExpensesModel {
+  currentMonth: OpenExpenseItemModel[];
+  overdue: OpenExpenseItemModel[];
+}
+
 export interface MonthlySummaryModel {
   month: string; // YYYY-MM
   summary: MonthlySummaryDataModel;
   accumulated: AccumulatedSummaryDataModel;
+  openExpenses: OpenExpensesModel;
   categoryBreakdown?: CategoryBreakdownResultModel;
   comparisonWithPrevious: PreviousMonthComparisonModel;
 }

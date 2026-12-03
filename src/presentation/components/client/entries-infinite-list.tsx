@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useCallback } from 'react';
 import { InfiniteScrollList } from './infinite-scroll-list';
 import { EntryListItem } from './entry-list-item';
 import { EntryModel } from '@/domain/models';
@@ -18,84 +18,81 @@ type EntriesFilters = {
 type EntriesInfiniteListProps = {
   initialResult: LoadEntriesByMonthResult;
   filters: EntriesFilters;
+  colorsById?: Record<string, string>;
 };
 
 export const EntriesInfiniteList: React.FC<EntriesInfiniteListProps> = ({
   initialResult,
   filters,
+  colorsById = {},
 }) => {
-  const loadPage = async (
-    page: number
-  ): Promise<{
-    items: EntryModel[];
-    page: number;
-    totalPages: number;
-    total: number;
-  }> => {
-    const params = new URLSearchParams({
-      month: filters.month,
-      page: String(page),
-      limit: String(initialResult.pagination.limit),
-    });
+  const { month, category, entryType, search, sort, order } = filters;
+  const limit = initialResult.pagination.limit;
 
-    if (filters.category) {
-      params.append('category', filters.category);
-    }
-    if (filters.entryType) {
-      params.append('entryType', filters.entryType);
-    }
+  const loadPage = useCallback(
+    async (
+      page: number
+    ): Promise<{
+      items: EntryModel[];
+      page: number;
+      totalPages: number;
+      total: number;
+    }> => {
+      const params = new URLSearchParams({
+        month,
+        page: String(page),
+        limit: String(limit),
+      });
 
-    if (filters.search && filters.search.trim()) {
-      params.append('search', filters.search.trim());
-    }
+      if (category) params.append('category', category);
+      if (entryType) params.append('entryType', entryType);
+      if (search && search.trim()) params.append('search', search.trim());
+      if (sort) params.append('sort', sort);
+      if (order) params.append('order', order);
 
-    if (filters.sort) {
-      params.append('sort', filters.sort);
-    }
+      const response = await fetch(
+        `/api/frontend/entries?${params.toString()}`,
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+        }
+      );
 
-    if (filters.order) {
-      params.append('order', filters.order);
-    }
+      if (!response.ok) {
+        throw new Error(`Failed to load more entries: ${response.status}`);
+      }
 
-    const url = `/api/frontend/entries?${params.toString()}`;
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      credentials: 'include',
-    });
+      const result = (await response.json()) as LoadEntriesByMonthResult;
 
-    if (!response.ok) {
-      throw new Error(`Failed to load more entries: ${response.status}`);
-    }
-
-    const result = (await response.json()) as LoadEntriesByMonthResult;
-
-    return {
-      items: result.data,
-      page: result.pagination.page,
-      totalPages: result.pagination.totalPages,
-      total: result.pagination.total,
-    };
-  };
+      return {
+        items: result.data,
+        page: result.pagination.page,
+        totalPages: result.pagination.totalPages,
+        total: result.pagination.total,
+      };
+    },
+    [month, category, entryType, search, sort, order, limit]
+  );
 
   return (
     <InfiniteScrollList<EntryModel>
       initialItems={initialResult.data}
       initialPage={initialResult.pagination.page}
       totalPages={initialResult.pagination.totalPages}
-      limit={initialResult.pagination.limit}
+      limit={limit}
       total={initialResult.pagination.total}
       loadPage={loadPage}
       renderItem={entry => (
         <EntryListItem
           key={entry.id}
           entry={entry}
+          categoryColor={entry.categoryId ? colorsById[entry.categoryId] : null}
           listMonthFilter={filters.month}
         />
       )}
-      className='mt-4'
     />
   );
 };

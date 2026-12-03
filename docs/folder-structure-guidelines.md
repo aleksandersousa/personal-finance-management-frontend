@@ -18,7 +18,7 @@ This document describes how the `frontend` project is organized and where to pla
   - `tailwind.config.ts`: Tailwind CSS configuration
   - `jest.config.mjs`: Jest configuration
   - `cypress.config.ts`: Cypress configuration
-  - `eslint.config.mjs`: ESLint configuration
+  - `biome.json`: Biome configuration
 
 ## `src` Structure Overview
 

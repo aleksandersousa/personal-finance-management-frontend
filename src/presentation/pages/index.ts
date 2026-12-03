@@ -2,6 +2,7 @@ export * from './ai-chat-page';
 export * from './add-entry-page';
 export * from './add-category-page';
 export * from './dashboard-page';
+export * from './notifications-page';
 export * from './edit-entry-page';
 export * from './edit-category-page';
 export * from './entries-list-page';

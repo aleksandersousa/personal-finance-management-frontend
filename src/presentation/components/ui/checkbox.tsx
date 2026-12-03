@@ -5,6 +5,7 @@ import * as CheckboxPrimitive from '@radix-ui/react-checkbox';
 import { CheckIcon } from '@phosphor-icons/react/dist/ssr';
 
 import { cn } from '@/lib/utils';
+import { FieldMessage } from './input';
 
 const Checkbox = React.forwardRef<
   React.ComponentRef<typeof CheckboxPrimitive.Root>,
@@ -13,15 +14,13 @@ const Checkbox = React.forwardRef<
   <CheckboxPrimitive.Root
     ref={ref}
     className={cn(
-      'cursor-pointer peer h-5 w-5 shrink-0 rounded border border-border-foreground ring-offset-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=checked]:text-neutral-0',
+      'peer inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md border border-input bg-surface/70 transition-colors disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground',
       className
     )}
     {...props}
   >
-    <CheckboxPrimitive.Indicator
-      className={cn('flex items-center justify-center text-current')}
-    >
-      <CheckIcon className='h-5 w-5' />
+    <CheckboxPrimitive.Indicator className='flex items-center justify-center text-current'>
+      <CheckIcon className='size-3.5' weight='bold' />
     </CheckboxPrimitive.Indicator>
   </CheckboxPrimitive.Root>
 ));
@@ -44,29 +43,18 @@ const CheckboxWithLabel = React.forwardRef<
 
   return (
     <div className='space-y-1'>
-      <div className='flex items-center space-x-2'>
+      <div className='flex items-center gap-2.5'>
         <Checkbox ref={ref} id={checkboxId} className={className} {...props} />
         {label && (
           <label
             htmlFor={checkboxId}
-            className='text-sm text-foreground opacity-90 leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer'
+            className='cursor-pointer text-sm text-foreground peer-disabled:cursor-not-allowed peer-disabled:opacity-60'
           >
             {label}
           </label>
         )}
       </div>
-
-      {error && (
-        <p className='text-sm text-error' id={`${checkboxId}-error`}>
-          {error}
-        </p>
-      )}
-
-      {helperText && !error && (
-        <p className='text-sm text-foreground' id={`${checkboxId}-helper`}>
-          {helperText}
-        </p>
-      )}
+      <FieldMessage id={checkboxId} error={error} helperText={helperText} />
     </div>
   );
 });

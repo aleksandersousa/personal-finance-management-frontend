@@ -1,15 +1,18 @@
 import React from 'react';
+import Link from 'next/link';
+import { PlusIcon, TagIcon } from '@phosphor-icons/react/dist/ssr';
 import { loadCategoriesAction } from '@/presentation/actions';
 import {
-  Button,
+  Card,
   CategoriesFilters,
-  CategoryListItem,
+  EmptyState,
+  PageHeader,
+  buttonVariants,
 } from '@/presentation/components';
 import { CategoriesInfiniteList, SnackbarHandler } from '../components/client';
-import { ErrorReloadButton } from '@/presentation/components/error-reload-button';
+import { ErrorState } from '@/presentation/components/error-reload-button';
 import { isRedirectError } from '../helpers';
-import Link from 'next/link';
-import { PlusIcon } from '@phosphor-icons/react/dist/ssr';
+import { cn } from '@/lib/utils';
 
 type Props = {
   searchParams: Record<string, string>;
@@ -18,7 +21,7 @@ type Props = {
 export const CategoriesListPage: React.FC<Props> = async ({ searchParams }) => {
   try {
     const page = Number(searchParams.page) || 1;
-    const limit = Number(searchParams.limit) || 5;
+    const limit = Number(searchParams.limit) || 20;
 
     const result = await loadCategoriesAction({
       type: searchParams.type as 'INCOME' | 'EXPENSE' | 'all' | undefined,
@@ -28,56 +31,59 @@ export const CategoriesListPage: React.FC<Props> = async ({ searchParams }) => {
       search: searchParams.search,
     });
 
-    const hasActiveFilters = Boolean(
+    const hasFilters = Boolean(
       (searchParams.type && searchParams.type !== 'all') ||
         (searchParams.search && searchParams.search.trim() !== '')
     );
 
-    const filteredCategories = result.data;
-    const contentInfo =
-      searchParams.type === 'INCOME' ? 'receitas' : 'despesas';
+    const total = result.pagination?.total ?? result.data.length;
 
     return (
-      <div className='min-h-screen bg-background-secondary pt-20 pb-20 lg:pb-8'>
+      <div className='flex flex-col gap-6'>
         <SnackbarHandler />
 
-        <div className='flex justify-center sm:px-6 lg:px-8 lg:ml-64'>
-          <div className='w-full max-w-4xl box-border flex flex-col'>
-            <h1 className='text-3xl font-bold text-foreground mb-8 text-center'>
-              Categorias
-            </h1>
+        <PageHeader
+          className='mb-0'
+          title='Categorias'
+          description={`${total} ${total === 1 ? 'categoria' : 'categorias'}`}
+          actions={
+            <Link
+              href='/categories/add'
+              className={cn(buttonVariants(), 'h-11')}
+            >
+              <PlusIcon weight='bold' />
+              Nova categoria
+            </Link>
+          }
+        />
 
-            <CategoriesFilters
-              showHeader={true}
-              hasActiveFilters={hasActiveFilters}
+        <CategoriesFilters />
+
+        <Card className='animate-fade-up'>
+          {result.data.length === 0 ? (
+            <EmptyState
+              icon={<TagIcon weight='duotone' />}
+              title={
+                hasFilters
+                  ? 'Nenhuma categoria encontrada'
+                  : 'Nenhuma categoria ainda'
+              }
+              description={
+                hasFilters
+                  ? 'Ajuste a busca ou o tipo para ver mais.'
+                  : 'Crie categorias para organizar e comparar seus gastos.'
+              }
+              action={
+                !hasFilters && (
+                  <Link href='/categories/add' className={buttonVariants()}>
+                    <PlusIcon weight='bold' />
+                    Criar categoria
+                  </Link>
+                )
+              }
             />
-          </div>
-        </div>
-
-        <div className='flex justify-center px-3 sm:px-6 lg:px-8 lg:ml-64'>
-          <div className='w-full max-w-4xl box-border'>
-            {filteredCategories.length === 0 ? (
-              <div className='text-center py-12'>
-                <div className='w-20 h-20 mx-auto mb-6 bg-neutral-100 rounded-2xl flex items-center justify-center'>
-                  <span className='text-4xl'>📂</span>
-                </div>
-                <h3 className='text-xl font-bold text-foreground mb-3'>
-                  Nenhuma categoria encontrada
-                </h3>
-                <p className='text-foreground opacity-80 mb-8 max-w-md mx-auto'>
-                  {hasActiveFilters
-                    ? 'Nenhuma categoria encontrada com os filtros aplicados. Tente ajustar os filtros ou limpar para ver todas as categorias.'
-                    : 'Comece criando suas primeiras categorias para organizar suas finanças.'}
-                </p>
-                <Button
-                  variant='primary'
-                  className='flex-1 h-12 rounded-xl font-semibold shadow-md hover:shadow-lg transition-all duration-250'
-                >
-                  <PlusIcon className='w-5 h-5 sm:w-4 sm:h-4' />
-                  <Link href='/categories/add'>Criar Primeira Categoria</Link>
-                </Button>
-              </div>
-            ) : (
+          ) : (
+            <div className='p-2 sm:p-3'>
               <CategoriesInfiniteList
                 initialResult={result}
                 filters={{
@@ -90,9 +96,9 @@ export const CategoriesListPage: React.FC<Props> = async ({ searchParams }) => {
                   search: searchParams.search,
                 }}
               />
-            )}
-          </div>
-        </div>
+            </div>
+          )}
+        </Card>
       </div>
     );
   } catch (error) {
@@ -101,28 +107,6 @@ export const CategoriesListPage: React.FC<Props> = async ({ searchParams }) => {
     }
 
     console.error('Error loading categories:', error);
-    return (
-      <div className='min-h-screen bg-neutral-50 pt-20 pb-20 lg:pb-8'>
-        <div className='flex justify-center px-4 sm:px-6 lg:px-8 lg:ml-64'>
-          <div className='w-full max-w-4xl box-border'>
-            <div className='bg-white rounded-3xl shadow-md border border-neutral-200 p-6 sm:p-8'>
-              <div className='flex flex-col items-center justify-center text-center py-16'>
-                <div className='w-24 h-24 mx-auto mb-6 bg-red-50 rounded-2xl flex items-center justify-center'>
-                  <span className='text-5xl'>⚠️</span>
-                </div>
-                <h2 className='text-2xl font-bold text-neutral-900 mb-3'>
-                  Erro ao carregar categorias
-                </h2>
-                <p className='text-neutral-600 mb-8 max-w-md leading-relaxed'>
-                  Ocorreu um erro inesperado ao carregar suas categorias.
-                  Verifique sua conexão e tente novamente.
-                </p>
-                <ErrorReloadButton />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+    return <ErrorState title='Não foi possível carregar suas categorias' />;
   }
 };

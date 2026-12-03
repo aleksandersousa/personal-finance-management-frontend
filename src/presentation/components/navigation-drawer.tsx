@@ -1,408 +1,164 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  ClipboardTextIcon,
-  TagIcon,
-  UserIcon,
-  GearIcon,
-  BellIcon,
-  SignOutIcon,
-  WalletIcon,
-  CaretLeftIcon,
-  CaretRightIcon,
-} from '@phosphor-icons/react/dist/ssr';
-import {
-  CirclesFourIcon,
-  SquaresFourIcon,
-  type Icon as PhosphorIcon,
-} from '@phosphor-icons/react';
-import { cn } from '@/lib/utils';
+import { PlusIcon, WalletIcon } from '@phosphor-icons/react';
 import type { UserModel } from '@/domain/models';
-import { logoutAction } from '../actions';
-import { makeCookieStorageAdapter } from '@/main/factories/storage';
-import { cva } from 'class-variance-authority';
+import { cn } from '@/lib/utils';
+import { isNavigationActive, navigationItems } from './navigation-items';
+import { useQuickAdd } from './client/quick-add-provider';
+import { ThemeToggle } from './client/theme-toggle';
+import { UserMenu } from './client/user-menu';
 
-interface NavigationItem {
-  href?: string;
-  label: string;
-  icon: PhosphorIcon;
-  badge?: number;
+interface NavigationProps {
+  user: UserModel | null;
+  attentionCount: number;
 }
 
-const navigationItems: NavigationItem[] = [
-  {
-    href: '/dashboard',
-    label: 'Dashboard',
-    icon: SquaresFourIcon,
-  },
-  {
-    href: '/entries',
-    label: 'Transações',
-    icon: ClipboardTextIcon,
-  },
-  {
-    href: '/ai',
-    label: 'Assistente AI',
-    icon: CirclesFourIcon,
-  },
-  {
-    href: '/categories',
-    label: 'Categorias',
-    icon: TagIcon,
-  },
-  {
-    href: '/settings',
-    label: 'Configurações',
-    icon: GearIcon,
-  },
-];
+export const Brand: React.FC<{ className?: string }> = ({ className }) => (
+  <Link
+    href='/dashboard'
+    className={cn('flex items-center gap-2.5 rounded-lg', className)}
+  >
+    <span className='flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-primary'>
+      <WalletIcon className='size-5' weight='fill' />
+    </span>
+    <span className='text-[0.9375rem] font-semibold tracking-tight text-foreground'>
+      Finanças
+    </span>
+  </Link>
+);
 
-const secondaryItems: NavigationItem[] = [
-  {
-    href: '/settings',
-    label: 'Configurações',
-    icon: GearIcon,
-  },
-  {
-    href: '/notifications',
-    label: 'Notificações',
-    icon: BellIcon,
-    badge: 3,
-  },
-];
+const AttentionBadge: React.FC<{ count: number; className?: string }> = ({
+  count,
+  className,
+}) =>
+  count > 0 ? (
+    <span
+      className={cn(
+        'inline-flex min-w-5 items-center justify-center rounded-full bg-danger-solid px-1.5 text-[0.6875rem] font-semibold leading-5 text-danger-foreground tabular-nums',
+        className
+      )}
+    >
+      {count > 9 ? '9+' : count}
+      <span className='sr-only'> avisos pendentes</span>
+    </span>
+  ) : null;
 
-const buttonVariants = cva('', {
-  variants: {
-    variant: {
-      active: 'bg-primary text-neutral-50 shadow-sm',
-      inactive: 'text-foreground',
-    },
-  },
-});
+export const NavigationDrawer: React.FC<NavigationProps> = ({
+  user,
+  attentionCount,
+}) => {
+  const pathname = usePathname();
+  const { openQuickAdd } = useQuickAdd();
 
-const renderNavItem = (
-  item: NavigationItem,
-  isCollapsed: boolean,
-  isActive: (href?: string) => boolean
-) => {
-  const active = isActive(item.href);
-  const Icon = item.icon;
+  return (
+    <aside
+      aria-label='Navegação principal'
+      className='glass fixed inset-y-3 left-3 z-40 hidden w-64 flex-col rounded-[var(--radius-sheet)] p-3 lg:flex'
+    >
+      <div className='px-2 pb-5 pt-2'>
+        <Brand />
+      </div>
 
-  if (isCollapsed) {
+      <button
+        type='button'
+        onClick={() => openQuickAdd()}
+        className='mb-5 flex h-11 items-center justify-between rounded-[var(--radius-control)] bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-primary transition-colors hover:bg-primary-hover'
+      >
+        <span className='flex items-center gap-2'>
+          <PlusIcon className='size-4' weight='bold' />
+          Nova transação
+        </span>
+        <kbd className='rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-[0.6875rem] font-medium'>
+          N
+        </kbd>
+      </button>
+
+      <nav className='flex-1 space-y-1'>
+        {navigationItems.map(item => {
+          const active = isNavigationActive(pathname, item.href);
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? 'page' : undefined}
+              className={cn(
+                'flex h-10 items-center gap-3 rounded-[var(--radius-control)] px-3 text-sm font-medium transition-[background-color,color,box-shadow] duration-200',
+                active
+                  ? 'bg-surface text-foreground shadow-elevated'
+                  : 'text-muted-foreground hover:bg-surface-muted hover:text-foreground'
+              )}
+            >
+              <Icon
+                className={cn('size-5 shrink-0', active && 'text-primary')}
+                weight={active ? 'fill' : 'regular'}
+              />
+              <span className='flex-1'>{item.label}</span>
+              {item.showAttention && <AttentionBadge count={attentionCount} />}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className='space-y-1 border-t border-border pt-3'>
+        <ThemeToggle withLabel />
+        <UserMenu user={user} />
+      </div>
+    </aside>
+  );
+};
+
+export const MobileBottomNav: React.FC = () => {
+  const pathname = usePathname();
+  const { openQuickAdd } = useQuickAdd();
+  const items = navigationItems.filter(item => !item.showAttention);
+  const left = items.slice(0, 2);
+  const right = items.slice(2, 4);
+
+  const renderItem = (item: (typeof items)[number]) => {
+    const active = isNavigationActive(pathname, item.href);
+    const Icon = item.icon;
     return (
       <Link
-        key={item.href || item.label}
-        href={item.href || '#'}
-        className='flex justify-center'
+        key={item.href}
+        href={item.href}
+        aria-current={active ? 'page' : undefined}
+        className={cn(
+          'flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.6875rem] font-medium transition-colors',
+          active
+            ? 'text-primary'
+            : 'text-muted-foreground hover:text-foreground'
+        )}
       >
-        <button
-          className={cn(
-            'w-10 h-10 flex items-center justify-center rounded-xl transition-all cursor-pointer relative hover:bg-button-hover',
-            buttonVariants({
-              variant: active ? 'active' : 'inactive',
-            })
-          )}
-          title={item.label}
-        >
-          <Icon className='w-5 h-5' weight={active ? 'fill' : 'regular'} />
-          {item.badge && (
-            <span className='absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-error text-white text-[10px] font-bold rounded-full border-2 border-background'>
-              {item.badge}
-            </span>
-          )}
-        </button>
+        <Icon className='size-6' weight={active ? 'fill' : 'regular'} />
+        {item.shortLabel ?? item.label}
       </Link>
     );
-  }
-
-  return (
-    <Link key={item.href || item.label} href={item.href || '#'}>
-      <button
-        className={cn(
-          'w-full flex items-center justify-between gap-3 py-3 px-4 rounded-xl font-medium text-sm transition-all cursor-pointer relative',
-          buttonVariants({
-            variant: active ? 'active' : 'inactive',
-          })
-        )}
-      >
-        <div className='flex items-center gap-3'>
-          <Icon
-            className={cn(
-              'w-5 h-5 shrink-0',
-              active && 'text-primary-foreground'
-            )}
-            weight={active ? 'fill' : 'regular'}
-          />
-          <span>{item.label}</span>
-        </div>
-        {item.badge && (
-          <span className='absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-error text-white text-[10px] font-bold rounded-full border-2 border-background'>
-            {item.badge}
-          </span>
-        )}
-      </button>
-    </Link>
-  );
-};
-
-export const NavigationDrawer: React.FC = () => {
-  const pathname = usePathname();
-
-  const getLocalStorage = makeCookieStorageAdapter();
-
-  const [user, setUser] = useState<UserModel | null>(null);
-  const [isCollapsed, setIsCollapsed] = useState(false);
-
-  useEffect(() => {
-    const fetchUser = async () => {
-      const user = (await getLocalStorage.get('user')) as UserModel;
-      if (user) {
-        setUser(user);
-      }
-    };
-    fetchUser();
-  }, []);
-
-  useEffect(() => {
-    const savedState = localStorage.getItem('sidebarCollapsed');
-    if (savedState !== null) {
-      setIsCollapsed(savedState === 'true');
-    }
-  }, []);
-
-  const handleSignOut = async () => {
-    try {
-      await logoutAction();
-    } catch (error) {
-      console.error('Logout error:', error);
-      window.location.href = '/login';
-    }
-  };
-
-  const toggleCollapse = () => {
-    const newState = !isCollapsed;
-    setIsCollapsed(newState);
-    localStorage.setItem('sidebarCollapsed', String(newState));
-    window.dispatchEvent(new Event('sidebarToggle'));
-  };
-
-  const isActive = (href?: string) => {
-    if (!href) return false;
-    if (href === '/dashboard') {
-      return pathname === '/dashboard' || pathname === '/';
-    }
-    return pathname === href;
   };
 
   return (
-    <>
-      {/* Desktop Sidebar - Fixed Left Drawer */}
-      <aside
-        className={cn(
-          'hidden lg:flex fixed left-0 top-0 h-full bg-background-secondary z-50 flex-col shadow-lg dark:shadow-none dark:border-r dark:border-border-foreground transition-all duration-300',
-          isCollapsed ? 'w-20' : 'w-72'
-        )}
-      >
-        {/* Toggle Collapse Button */}
+    <nav
+      aria-label='Navegação'
+      className='glass fixed inset-x-3 z-40 flex h-16 items-center gap-1 rounded-2xl px-2 lg:hidden'
+      style={{ bottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
+    >
+      {left.map(renderItem)}
+      <div className='flex flex-1 justify-center'>
         <button
-          onClick={toggleCollapse}
-          className={cn(
-            'absolute top-6 w-5 h-5 bg-background hover:bg-primary text-foreground rounded-full flex items-center justify-center shadow-md transition-all duration-300 z-50',
-            isCollapsed ? '-right-3' : '-right-3'
-          )}
-          title={isCollapsed ? 'Expandir menu' : 'Recolher menu'}
+          type='button'
+          onClick={() => openQuickAdd()}
+          aria-label='Nova transação'
+          className='flex size-12 -translate-y-3 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-primary transition-transform active:scale-95'
         >
-          {isCollapsed ? (
-            <CaretRightIcon className='w-3 h-3' weight='bold' />
-          ) : (
-            <CaretLeftIcon className='w-3 h-3' weight='bold' />
-          )}
+          <PlusIcon className='size-6' weight='bold' />
         </button>
-
-        {/* Header with User Profile */}
-        <div
-          className={cn(
-            'border-b border-border border-border-foreground transition-all',
-            isCollapsed ? 'p-3' : 'p-6'
-          )}
-        >
-          {!isCollapsed ? (
-            <>
-              <div className='flex items-center gap-3 mb-6'>
-                <div className='w-10 h-10 bg-gradient-to-br from-primary to-primary-800 rounded-xl flex items-center justify-center shadow-md'>
-                  <WalletIcon
-                    className='w-6 h-6 text-neutral-0'
-                    weight='fill'
-                  />
-                </div>
-                <div>
-                  <h2 className='text-base font-bold text-foreground'>
-                    Finanças
-                  </h2>
-                  <p className='text-xs text-foreground'>Gestão Pessoal</p>
-                </div>
-              </div>
-
-              {/* User Info */}
-              <div className='flex items-center gap-3 p-3 bg-card rounded-xl transition-colors'>
-                <div className='w-10 h-10 bg-gradient-to-br from-gray-300 dark:from-gray-500 to-gray-400 dark:to-gray-600 rounded-full flex items-center justify-center'>
-                  <UserIcon className='w-5 h-5 text-white' weight='fill' />
-                </div>
-                <div className='flex-1 min-w-0'>
-                  <p className='text-sm font-semibold text-foreground truncate'>
-                    {user?.name}
-                  </p>
-                  <p className='text-xs text-foreground truncate'>
-                    {user?.email}
-                  </p>
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className='flex flex-col items-center gap-3'>
-              <div className='w-10 h-10 bg-gradient-to-br from-primary to-primary-800 rounded-xl flex items-center justify-center shadow-md'>
-                <WalletIcon className='w-6 h-6 text-white' weight='fill' />
-              </div>
-              <div className='w-10 h-10 bg-gradient-to-br from-gray-300 to-gray-400 rounded-full flex items-center justify-center'>
-                <UserIcon className='w-5 h-5 text-white' weight='fill' />
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Navigation */}
-        <div
-          className={cn(
-            'flex-1 overflow-y-auto transition-all',
-            isCollapsed ? 'px-3 py-6' : 'px-4 py-6'
-          )}
-        >
-          <div className={cn(isCollapsed ? 'space-y-3' : 'space-y-1')}>
-            {!isCollapsed && (
-              <div className='px-3 mb-2'>
-                <p className='text-xs font-semibold text-foreground-secondary uppercase tracking-wider'>
-                  Menu Principal
-                </p>
-              </div>
-            )}
-            {navigationItems
-              .filter(item => item.href !== '/settings')
-              .map(item => renderNavItem(item, isCollapsed, isActive))}
-          </div>
-
-          <div
-            className={cn(isCollapsed ? 'mt-6 space-y-3' : 'mt-8 space-y-1')}
-          >
-            {!isCollapsed && (
-              <div className='px-3 mb-2'>
-                <p className='text-xs font-semibold text-foreground-secondary uppercase tracking-wider'>
-                  Sistema
-                </p>
-              </div>
-            )}
-            {secondaryItems.map(item =>
-              renderNavItem(item, isCollapsed, isActive)
-            )}
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div
-          className={cn(
-            'border-t border-border border-border-foreground',
-            isCollapsed ? 'p-3' : 'p-4'
-          )}
-        >
-          {isCollapsed ? (
-            <button
-              className={cn(
-                'w-10 h-10 mx-auto flex items-center justify-center rounded-xl transition-all cursor-pointer hover:bg-button-hover',
-                buttonVariants({
-                  variant: 'inactive',
-                })
-              )}
-              onClick={handleSignOut}
-              title='Sair'
-            >
-              <SignOutIcon className='w-5 h-5' />
-            </button>
-          ) : (
-            <button
-              className={cn(
-                'w-full flex items-center gap-3 py-3 px-4 rounded-xl font-medium transition-all cursor-pointer',
-                buttonVariants({
-                  variant: 'inactive',
-                })
-              )}
-              onClick={handleSignOut}
-            >
-              <SignOutIcon className='w-5 h-5 shrink-0' />
-              <span>Sair</span>
-            </button>
-          )}
-        </div>
-      </aside>
-
-      {/* Mobile Bottom Navigation */}
-      <nav
-        className='lg:hidden fixed bottom-0 left-0 right-0 bg-background z-40'
-        style={{
-          boxShadow: '0 -4px 6px -1px rgba(0, 0, 0, 0.1)',
-        }}
-      >
-        <div className='grid grid-cols-5 gap-1 px-2 py-2 relative'>
-          {navigationItems.map(item => {
-            const active = isActive(item.href);
-            const Icon = item.icon;
-
-            return (
-              <Link key={item.href} href={item.href || '#'} className='block'>
-                <div
-                  className={cn(
-                    'flex flex-col items-center justify-center rounded-xl transition-all relative duration-300 ease-in-out',
-                    active ? 'pb-0' : 'py-2',
-                    buttonVariants({
-                      variant: 'inactive',
-                    })
-                  )}
-                >
-                  <div className='relative flex flex-col items-center justify-center'>
-                    <div
-                      className={cn(
-                        'flex items-center justify-center transition-all duration-300 ease-in-out',
-                        active
-                          ? 'w-11 h-11 rounded-full bg-primary shadow-lg -translate-y-6'
-                          : 'w-5 h-5 translate-y-0'
-                      )}
-                    >
-                      <Icon
-                        className={cn(
-                          'transition-all duration-300 ease-in-out',
-                          active
-                            ? 'w-6 h-6 text-white'
-                            : 'w-5 h-5 text-foreground-secondary'
-                        )}
-                        weight={active ? 'fill' : 'regular'}
-                      />
-                    </div>
-                    <span
-                      className={cn(
-                        'absolute w-1.5 h-1.5 bg-primary rounded-full transition-all duration-300 ease-in-out',
-                        active
-                          ? '-bottom-0.5 opacity-100'
-                          : 'bottom-0 opacity-0'
-                      )}
-                    />
-                  </div>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
-    </>
+      </div>
+      {right.map(renderItem)}
+    </nav>
   );
 };
+
+export { AttentionBadge };

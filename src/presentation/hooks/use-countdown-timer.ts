@@ -17,7 +17,7 @@ export function useCountdownTimer(
     if (initialSeconds > 0 && initialSeconds !== remainingSeconds) {
       setRemainingSeconds(initialSeconds);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // biome-ignore lint/correctness/useExhaustiveDependencies: remainingSeconds is intentionally omitted so the timer only resets when initialSeconds changes
   }, [initialSeconds]);
 
   useEffect(() => {

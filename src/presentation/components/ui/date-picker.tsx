@@ -3,12 +3,12 @@
 import * as React from 'react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { CalendarIcon } from '@phosphor-icons/react/dist/ssr';
+import { CalendarBlankIcon } from '@phosphor-icons/react/dist/ssr';
 
 import { cn } from '@/lib/utils';
-import { Button } from './button';
 import { Calendar } from './calendar';
 import { Popover, PopoverContent, PopoverTrigger } from './popover';
+import { FieldLabel, FieldMessage, fieldControlClasses } from './input';
 
 export interface DatePickerProps {
   value?: Date;
@@ -21,6 +21,8 @@ export interface DatePickerProps {
   required?: boolean;
   className?: string;
   id?: string;
+  minDate?: Date;
+  trigger?: React.ReactNode;
 }
 
 export function DatePicker({
@@ -34,46 +36,64 @@ export function DatePicker({
   required,
   className,
   id,
+  minDate,
+  trigger,
 }: DatePickerProps) {
   const [open, setOpen] = React.useState(false);
   const generatedId = React.useId();
   const datePickerId = id || generatedId;
 
+  const normalizedMinDate = React.useMemo(() => {
+    if (!minDate) return undefined;
+    const date = new Date(minDate);
+    date.setHours(0, 0, 0, 0);
+    return date;
+  }, [minDate]);
+
   return (
-    <div className='space-y-1'>
+    <div className={cn(label || error || helperText ? 'space-y-1.5' : '')}>
       {label && (
-        <label htmlFor={datePickerId} className='block text-sm text-foreground'>
+        <FieldLabel htmlFor={datePickerId} required={required}>
           {label}
-          {required && <span className='text-red-500'>*</span>}
-        </label>
+        </FieldLabel>
       )}
 
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button
-            id={datePickerId}
-            variant='outline'
-            className={cn(
-              'w-full justify-start text-left font-normal h-9 rounded-lg shadow-none',
-              !value && 'text-foreground',
-              error && 'border-error',
-              className
-            )}
-            disabled={disabled}
-            type='button'
-          >
-            <CalendarIcon className='mr-2 h-4 w-4' />
-            {value ? (
-              format(value, 'PPP', { locale: ptBR })
-            ) : (
-              <span>{placeholder}</span>
-            )}
-          </Button>
+          {trigger ?? (
+            <button
+              id={datePickerId}
+              type='button'
+              disabled={disabled}
+              aria-invalid={error ? true : undefined}
+              className={cn(
+                fieldControlClasses,
+                'h-11 items-center gap-2 text-left',
+                !value && 'text-subtle-foreground',
+                className
+              )}
+            >
+              <CalendarBlankIcon className='size-4 shrink-0 text-subtle-foreground' />
+              {value
+                ? format(value, "d 'de' MMMM 'de' yyyy", { locale: ptBR })
+                : placeholder}
+            </button>
+          )}
         </PopoverTrigger>
-        <PopoverContent className='w-auto p-0' align='start'>
+        <PopoverContent className='w-auto p-2' align='start'>
           <Calendar
             mode='single'
             selected={value}
+            defaultMonth={value}
+            disabled={
+              normalizedMinDate
+                ? date => {
+                    const compare = new Date(date);
+                    compare.setHours(0, 0, 0, 0);
+                    return compare.getTime() < normalizedMinDate.getTime();
+                  }
+                : undefined
+            }
             onSelect={date => {
               onChange?.(date);
               setOpen(false);
@@ -82,17 +102,7 @@ export function DatePicker({
         </PopoverContent>
       </Popover>
 
-      {error && (
-        <p className='text-sm text-error' id={`${datePickerId}-error`}>
-          {error}
-        </p>
-      )}
-
-      {helperText && !error && (
-        <p className='text-sm text-foreground' id={`${datePickerId}-helper`}>
-          {helperText}
-        </p>
-      )}
+      <FieldMessage id={datePickerId} error={error} helperText={helperText} />
     </div>
   );
 }

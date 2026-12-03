@@ -1,10 +1,19 @@
-import { DashboardPage } from '@/presentation/pages';
+import { DashboardPage, buildDashboardAlerts } from '@/presentation/pages';
 import {
-  loadMonthlySummaryAction,
   loadCashFlowForecastAction,
+  loadEntriesByMonthAction,
 } from '@/presentation/actions';
-import { isRedirectError } from '@/presentation/helpers';
-import { ErrorReloadButton } from '@/presentation/components/error-reload-button';
+import {
+  getAllCategories,
+  getMonthlySummary,
+} from '@/presentation/actions/dashboard/cached-loaders';
+import {
+  formatMonthLabel,
+  getCurrentMonth,
+  isRedirectError,
+  isValidMonth,
+} from '@/presentation/helpers';
+import { ErrorState } from '@/presentation/components/error-reload-button';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,33 +24,56 @@ interface PageProps {
   }>;
 }
 
+const settledValue = <T,>(result: PromiseSettledResult<T>): T | null => {
+  if (result.status === 'fulfilled') return result.value;
+  if (isRedirectError(result.reason)) throw result.reason;
+  console.error('Dashboard partial load error:', result.reason);
+  return null;
+};
+
 export default async function DashboardPageRoute({ searchParams }: PageProps) {
+  const { month: monthParam, forecastMonths } = await searchParams;
+  const currentMonth = getCurrentMonth();
+  const month = isValidMonth(monthParam) ? monthParam : currentMonth;
+  const forecastCount = forecastMonths
+    ? Math.min(Math.max(parseInt(forecastMonths, 10) || 6, 1), 12)
+    : 6;
+
   try {
-    const { month, forecastMonths } = await searchParams;
-
-    // Se não especificado, usar mês atual
-    const currentDate = new Date();
-    const currentMonth =
-      month ||
-      `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`;
-
-    // Número de meses para previsão (padrão: 6)
-    const forecastMonthsCount = forecastMonths
-      ? Math.min(Math.max(parseInt(forecastMonths, 10), 1), 12)
-      : 6;
-
-    // Carregar dados do resumo mensal e previsão em paralelo
-    const [summary, forecast] = await Promise.all([
-      loadMonthlySummaryAction(currentMonth, true),
-      loadCashFlowForecastAction(forecastMonthsCount, true, false),
+    const [
+      summaryResult,
+      categoriesResult,
+      paidResult,
+      forecastResult,
+      currentResult,
+    ] = await Promise.allSettled([
+      getMonthlySummary(month),
+      getAllCategories(),
+      loadEntriesByMonthAction({
+        month,
+        entryType: 'EXPENSE',
+        limit: '100',
+        sort: 'dueDate',
+        order: 'asc',
+      }),
+      loadCashFlowForecastAction(forecastCount, true, false),
+      getMonthlySummary(currentMonth),
     ]);
+
+    if (summaryResult.status === 'rejected') {
+      throw summaryResult.reason;
+    }
+
+    const currentSummary = settledValue(currentResult);
 
     return (
       <DashboardPage
-        summary={summary}
-        forecast={forecast}
-        currentMonth={currentMonth}
-        currentForecastMonths={forecastMonthsCount}
+        month={month}
+        summary={summaryResult.value}
+        categories={settledValue(categoriesResult)?.data ?? []}
+        paidEntries={settledValue(paidResult)?.data ?? []}
+        forecast={settledValue(forecastResult)}
+        alerts={currentSummary ? buildDashboardAlerts(currentSummary) : null}
       />
     );
   } catch (error) {
@@ -50,63 +82,18 @@ export default async function DashboardPageRoute({ searchParams }: PageProps) {
     }
 
     console.error('Error loading dashboard:', error);
-
-    // Return error UI instead of throwing
-    return (
-      <div className='min-h-screen bg-background-secondary pt-20 pb-20 lg:pb-8'>
-        <div className='flex justify-center px-4 sm:px-6 lg:px-8'>
-          <div className='w-full max-w-4xl box-border'>
-            <div className='bg-white rounded-3xl shadow-md border border-neutral-200 p-6 sm:p-8'>
-              <div className='flex flex-col items-center justify-center text-center py-16'>
-                <div className='w-24 h-24 mx-auto mb-6 bg-red-50 rounded-2xl flex items-center justify-center'>
-                  <span className='text-5xl'>⚠️</span>
-                </div>
-                <h2 className='text-2xl font-bold text-neutral-900 mb-3'>
-                  Erro ao carregar dashboard
-                </h2>
-                <p className='text-neutral-600 mb-8 max-w-md leading-relaxed'>
-                  Ocorreu um erro inesperado ao carregar o dashboard. Verifique
-                  sua conexão e tente novamente.
-                </p>
-                <ErrorReloadButton />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+    return <ErrorState title='Não foi possível carregar seu mês' />;
   }
 }
 
 export async function generateMetadata({ searchParams }: PageProps) {
   const { month } = await searchParams;
-
-  const formatMonth = (monthStr: string) => {
-    const [year, monthNum] = monthStr.split('-');
-    const monthNames = [
-      'Janeiro',
-      'Fevereiro',
-      'Março',
-      'Abril',
-      'Maio',
-      'Junho',
-      'Julho',
-      'Agosto',
-      'Setembro',
-      'Outubro',
-      'Novembro',
-      'Dezembro',
-    ];
-    return `${monthNames[parseInt(monthNum) - 1]} ${year}`;
-  };
-
-  const currentDate = new Date();
-  const currentMonth =
-    month ||
-    `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`;
+  const label = formatMonthLabel(
+    isValidMonth(month) ? month : getCurrentMonth()
+  );
 
   return {
-    title: `Dashboard - ${formatMonth(currentMonth)} - Financial Manager`,
-    description: `Visualize seu resumo financeiro completo de ${formatMonth(currentMonth)}`,
+    title: `${label} · Finanças`,
+    description: `Resumo das despesas de ${label}`,
   };
 }
