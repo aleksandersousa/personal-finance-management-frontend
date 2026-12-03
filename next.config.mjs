@@ -1,6 +1,4 @@
-import type { NextConfig } from 'next';
-
-const nextConfig: NextConfig = {
+const nextConfig = {
   // Turbopack configuration (path aliases are handled by tsconfig.json)
   turbopack: {},
 

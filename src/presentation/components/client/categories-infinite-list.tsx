@@ -94,7 +94,6 @@ export const CategoriesInfiniteList: React.FC<CategoriesInfiniteListProps> = ({
           showActions={!category.isDefault}
         />
       )}
-      className='mt-4'
     />
   );
 };

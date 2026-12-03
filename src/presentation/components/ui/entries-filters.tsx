@@ -1,405 +1,194 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   MagnifyingGlassIcon,
-  FunnelIcon,
+  SlidersHorizontalIcon,
   XIcon,
-  PlusIcon,
-} from '@phosphor-icons/react/dist/ssr';
-import Link from 'next/link';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from './select';
+} from '@phosphor-icons/react';
+import { cn } from '@/lib/utils';
+import type { CategoryModel } from '@/domain/models/category';
 import { Input } from './input';
+import { SimpleSelect } from './select';
+import { SegmentedControl } from './segmented-control';
 import { Button } from './button';
-import {
-  loadEntriesMonthsYearsAction,
-  loadCategoriesAction,
-} from '@/presentation/actions';
-import { CategoryModel } from '@/domain/models/category';
+
+type EntryTypeFilter = 'all' | 'EXPENSE' | 'INCOME';
 
 interface EntriesFiltersProps {
-  currentMonth: string;
-  showHeader?: boolean;
-  hasActiveFilters?: boolean;
+  categories: CategoryModel[];
 }
 
+const DEFAULTS = {
+  category: 'all',
+  entryType: 'all',
+  sort: 'dueDate',
+  order: 'desc',
+  search: '',
+};
+
 export const EntriesFilters: React.FC<EntriesFiltersProps> = ({
-  currentMonth,
-  showHeader = true,
-  hasActiveFilters: externalHasActiveFilters = false,
+  categories,
 }) => {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
-  const [filters, setFilters] = useState({
-    month: searchParams.get('month') || currentMonth,
-    category: searchParams.get('category') || 'all',
-    entryType: searchParams.get('entryType') || 'all',
-    sort: searchParams.get('sort') || 'dueDate',
-    order: searchParams.get('order') || 'desc',
-    search: searchParams.get('search') || '',
-  });
+  const read = (key: keyof typeof DEFAULTS) =>
+    searchParams.get(key) || DEFAULTS[key];
 
-  const [showFilters, setShowFilters] = useState(false);
-  const searchDebounceTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const [monthOptions, setMonthOptions] = useState<
-    Array<{ value: string; label: string }>
-  >([]);
-  const [isLoadingMonths, setIsLoadingMonths] = useState(true);
-  const [categories, setCategories] = useState<CategoryModel[]>([]);
-  const [isLoadingCategories, setIsLoadingCategories] = useState(false);
+  const [search, setSearch] = useState(read('search'));
+  const entryType = read('entryType') as EntryTypeFilter;
+  const category = read('category');
+  const sort = read('sort');
+  const order = read('order');
 
-  // Cleanup timer on unmount
-  useEffect(() => {
-    return () => {
-      if (searchDebounceTimerRef.current) {
-        clearTimeout(searchDebounceTimerRef.current);
-      }
-    };
-  }, []);
+  const advancedCount = [
+    category !== DEFAULTS.category,
+    sort !== DEFAULTS.sort || order !== DEFAULTS.order,
+  ].filter(Boolean).length;
 
-  useEffect(() => {
-    const fetchMonthsYears = async () => {
-      try {
-        setIsLoadingMonths(true);
-        const result = await loadEntriesMonthsYearsAction();
+  const [showAdvanced, setShowAdvanced] = useState(advancedCount > 0);
 
-        if (result.monthsYears && result.monthsYears.length > 0) {
-          const options = result.monthsYears.map(({ year, month }) => {
-            const date = new Date(year, month - 1, 1);
-            const value = `${year}-${String(month).padStart(2, '0')}`;
-            const label = date.toLocaleDateString('pt-BR', {
-              year: 'numeric',
-              month: 'long',
-            });
-            return { value, label };
-          });
+  useEffect(
+    () => () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    },
+    []
+  );
 
-          setMonthOptions(options);
-        } else {
-          setMonthOptions(generateMonthOptions());
-        }
-      } catch (error) {
-        console.error('Error loading months/years:', error);
-        setMonthOptions(generateMonthOptions());
-      } finally {
-        setIsLoadingMonths(false);
-      }
-    };
-
-    fetchMonthsYears();
-  }, []);
-
-  // Load categories on mount
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        setIsLoadingCategories(true);
-        const result = await loadCategoriesAction({
-          limit: 100, // Load all categories
-        });
-
-        if (result.data) {
-          setCategories(result.data);
-        } else {
-          setCategories([]);
-        }
-      } catch (error) {
-        console.error('Error loading categories:', error);
-        setCategories([]);
-      } finally {
-        setIsLoadingCategories(false);
-      }
-    };
-
-    fetchCategories();
-  }, []);
-
-  const handleFilterChange = (key: string, value: string) => {
-    const newFilters = { ...filters, [key]: value };
-
-    setFilters(newFilters);
-
-    // Debounce search updates, but immediately update other filters
-    if (key === 'search') {
-      // Clear existing timer
-      if (searchDebounceTimerRef.current) {
-        clearTimeout(searchDebounceTimerRef.current);
-      }
-
-      // Set new timer for debounced update
-      searchDebounceTimerRef.current = setTimeout(() => {
-        updateURL(newFilters);
-      }, 500); // 500ms debounce delay
-    } else {
-      // Update URL immediately for non-search filters
-      updateURL(newFilters);
-    }
-  };
-  const updateURL = (newFilters: typeof filters) => {
-    const params = new URLSearchParams(searchParams);
-
-    Object.entries(newFilters).forEach(([key, value]) => {
-      if (value && value !== 'all' && value !== '') {
+  const update = (changes: Partial<typeof DEFAULTS>) => {
+    const params = new URLSearchParams(searchParams.toString());
+    Object.entries(changes).forEach(([key, value]) => {
+      if (value && value !== DEFAULTS[key as keyof typeof DEFAULTS]) {
         params.set(key, value);
       } else {
         params.delete(key);
       }
     });
-
-    router.push(`/entries?${params.toString()}`);
+    params.delete('page');
+    const query = params.toString();
+    router.push(query ? `/entries?${query}` : '/entries', { scroll: false });
   };
 
-  const clearFilters = () => {
-    const clearedFilters = {
-      month: currentMonth,
-      category: 'all',
-      entryType: 'all',
-      sort: 'dueDate',
-      order: 'desc',
-      search: '',
-    };
-    setFilters(clearedFilters);
-    updateURL(clearedFilters);
+  const handleSearch = (value: string) => {
+    setSearch(value);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(
+      () => update({ search: value.trim() }),
+      400
+    );
   };
 
-  const generateMonthOptions = () => {
-    const options = [];
-    const currentDate = new Date();
+  const hasFilters =
+    advancedCount > 0 || entryType !== 'all' || search.trim() !== '';
 
-    for (let i = 0; i < 12; i++) {
-      const date = new Date(
-        currentDate.getFullYear(),
-        currentDate.getMonth() - i,
-        1
-      );
-      const year = date.getFullYear();
-      const month = String(date.getMonth() + 1).padStart(2, '0');
-      const value = `${year}-${month}`;
-      const label = date.toLocaleDateString('pt-BR', {
-        year: 'numeric',
-        month: 'long',
-      });
-      options.push({ value, label });
-    }
-
-    return options;
+  const clearAll = () => {
+    setSearch('');
+    update({ ...DEFAULTS });
   };
 
-  const hasActiveFilters =
-    filters.month !== currentMonth ||
-    filters.category !== 'all' ||
-    filters.entryType !== 'all' ||
-    filters.sort !== 'dueDate' ||
-    filters.order !== 'desc' ||
-    filters.search !== '';
-
-  const shouldShowHeader = showHeader || externalHasActiveFilters;
-
-  if (!shouldShowHeader) {
-    return null;
-  }
+  const categoryOptions = [
+    { value: 'all', label: 'Todas as categorias' },
+    ...categories
+      .filter(c => entryType === 'all' || c.type === entryType)
+      .map(c => ({ value: c.id, label: c.name })),
+  ];
 
   return (
-    <div className='mb-6'>
-      {/* Always visible controls: Month selector + Action buttons */}
-      <div className='flex flex-col sm:flex-row gap-4 mb-4 items-start sm:items-center justify-between mr-4 ml-4 md:ml-0 md:mr-0'>
-        {/* Month selector - Always visible */}
-        <div className='w-full sm:w-auto sm:min-w-[200px]'>
-          <label className='block text-sm font-medium mb-2 text-foreground'>
-            Período
-          </label>
-          <Select
-            value={filters.month}
-            onValueChange={value => handleFilterChange('month', value)}
-            disabled={isLoadingMonths}
-          >
-            <SelectTrigger className='w-full h-12 rounded-xl transition-colors'>
-              <SelectValue
-                placeholder={
-                  isLoadingMonths ? 'Carregando...' : 'Selecione o mês'
-                }
-              />
-            </SelectTrigger>
-            <SelectContent>
-              {monthOptions.map(option => (
-                <SelectItem
-                  key={option.value}
-                  value={option.value}
-                  className='rounded-lg'
-                >
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+    <div className='flex flex-col'>
+      <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
+        <div className='min-w-0 flex-1'>
+          <Input
+            type='search'
+            value={search}
+            onChange={event => handleSearch(event.target.value)}
+            placeholder='Buscar por descrição'
+            aria-label='Buscar transações'
+            leadingIcon={<MagnifyingGlassIcon />}
+          />
         </div>
-
-        {/* Action buttons */}
-        <div className='flex gap-2 w-full sm:w-auto'>
+        <div className='flex items-center gap-2'>
+          <SegmentedControl<EntryTypeFilter>
+            ariaLabel='Tipo de transação'
+            value={entryType}
+            onValueChange={value =>
+              update({ entryType: value, category: 'all' })
+            }
+            className='flex-1 sm:flex-none'
+            options={[
+              { value: 'all', label: 'Todas' },
+              { value: 'EXPENSE', label: 'Despesas' },
+              { value: 'INCOME', label: 'Receitas' },
+            ]}
+          />
           <Button
-            variant='outline'
-            onClick={() => setShowFilters(!showFilters)}
-            className='flex-1 sm:flex-initial h-12 rounded-xl'
+            variant={showAdvanced ? 'secondary' : 'ghost'}
+            size='icon'
+            onClick={() => setShowAdvanced(value => !value)}
+            aria-expanded={showAdvanced}
+            aria-label='Mais filtros'
+            title='Mais filtros'
+            className='relative size-11'
           >
-            <FunnelIcon className='w-5 h-5 sm:w-4 sm:h-4' />
-            <span className='inline'>Filtros</span>
-            {hasActiveFilters && (
-              <span className='absolute -top-1 -right-1 sm:relative sm:top-0 sm:right-0 inline-flex items-center justify-center w-2 h-2 bg-primary rounded-full' />
+            <SlidersHorizontalIcon weight='bold' />
+            {advancedCount > 0 && (
+              <span className='absolute right-2 top-2 size-2 rounded-full bg-primary' />
             )}
-          </Button>
-
-          <Button
-            variant='primary'
-            className='flex-1 sm:flex-initial h-12 rounded-xl font-semibold shadow-md hover:shadow-lg transition-all duration-250'
-          >
-            <PlusIcon className='w-5 h-5 sm:w-4 sm:h-4' />
-            <Link href='/entries/add'>Adicionar Entrada</Link>
           </Button>
         </div>
       </div>
 
-      {/* Collapsible filter section */}
-      {showFilters && (
-        <div className='border-t border-border-foreground pt-4 mt-4 mx-4 md:mx-0'>
-          <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4'>
-            <div>
-              <label className='block text-sm text-slate-700 mb-1'>
-                Categoria
-              </label>
-              <Select
-                value={filters.category}
-                onValueChange={value => handleFilterChange('category', value)}
-                disabled={isLoadingCategories}
-              >
-                <SelectTrigger className='w-full h-10 rounded-lg transition-colors'>
-                  <SelectValue
-                    placeholder={
-                      isLoadingCategories
-                        ? 'Carregando...'
-                        : 'Selecione a categoria'
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all' className='rounded-lg'>
-                    Todas
-                  </SelectItem>
-                  {categories.map(category => (
-                    <SelectItem
-                      key={category.id}
-                      value={category.id}
-                      className='rounded-lg'
-                    >
-                      {category.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <label className='block text-sm text-slate-700 mb-1'>
-                Ordenar por
-              </label>
-              <Select
-                value={filters.sort}
-                onValueChange={value => handleFilterChange('sort', value)}
-              >
-                <SelectTrigger className='w-full h-10 rounded-lg transition-colors'>
-                  <SelectValue placeholder='Selecione a ordenação' />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='dueDate' className='rounded-lg'>
-                    Data
-                  </SelectItem>
-                  <SelectItem value='amount' className='rounded-lg'>
-                    Valor
-                  </SelectItem>
-                  <SelectItem value='description' className='rounded-lg'>
-                    Descrição
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <label className='block text-sm text-slate-700 mb-1'>Tipo</label>
-              <Select
-                value={filters.entryType}
-                onValueChange={value => handleFilterChange('entryType', value)}
-              >
-                <SelectTrigger className='w-full h-10 rounded-lg transition-colors'>
-                  <SelectValue placeholder='Selecione o tipo' />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all' className='rounded-lg'>
-                    Todos
-                  </SelectItem>
-                  <SelectItem value='INCOME' className='rounded-lg'>
-                    Receita
-                  </SelectItem>
-                  <SelectItem value='EXPENSE' className='rounded-lg'>
-                    Despesa
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <label className='block text-sm text-slate-700 mb-1'>Ordem</label>
-              <Select
-                value={filters.order}
-                onValueChange={value => handleFilterChange('order', value)}
-              >
-                <SelectTrigger className='w-full h-10 rounded-lg transition-colors'>
-                  <SelectValue placeholder='Selecione a ordem' />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='desc' className='rounded-lg'>
-                    Decrescente
-                  </SelectItem>
-                  <SelectItem value='asc' className='rounded-lg'>
-                    Crescente
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+      <div
+        className={cn(
+          'grid transition-[grid-template-rows,opacity] duration-300',
+          showAdvanced
+            ? 'mt-3 grid-rows-[1fr] opacity-100'
+            : 'grid-rows-[0fr] opacity-0'
+        )}
+        inert={!showAdvanced}
+      >
+        <div className='overflow-hidden'>
+          <div className='grid gap-3 pt-1 sm:grid-cols-3'>
+            <SimpleSelect
+              value={category}
+              onValueChange={value => update({ category: value })}
+              options={categoryOptions}
+              aria-label='Categoria'
+            />
+            <SimpleSelect
+              value={sort}
+              onValueChange={value => update({ sort: value })}
+              options={[
+                { value: 'dueDate', label: 'Ordenar por vencimento' },
+                { value: 'amount', label: 'Ordenar por valor' },
+                { value: 'description', label: 'Ordenar por descrição' },
+              ]}
+              aria-label='Ordenação'
+            />
+            <SimpleSelect
+              value={order}
+              onValueChange={value => update({ order: value })}
+              options={[
+                { value: 'desc', label: 'Decrescente' },
+                { value: 'asc', label: 'Crescente' },
+              ]}
+              aria-label='Ordem'
+            />
           </div>
-
-          <div>
-            <label className='block text-sm text-slate-700 mb-1'>Buscar</label>
-            <div className='relative'>
-              <MagnifyingGlassIcon className='absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-neutral-400 z-10' />
-              <Input
-                type='text'
-                value={filters.search}
-                onChange={e => handleFilterChange('search', e.target.value)}
-                placeholder='Descrição...'
-                className='pl-10'
-              />
-            </div>
-          </div>
-
-          {hasActiveFilters && (
-            <div className='mt-4 pt-4 border-t border-slate-200'>
-              <button
-                onClick={clearFilters}
-                className='inline-flex items-center gap-2 px-3 py-2 text-sm text-slate-600 hover:text-slate-800 transition-colors'
-              >
-                <XIcon className='w-4 h-4' />
-                Limpar filtros
-              </button>
-            </div>
-          )}
         </div>
+      </div>
+
+      {hasFilters && (
+        <button
+          type='button'
+          onClick={clearAll}
+          className='mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground'
+        >
+          <XIcon className='size-3.5' weight='bold' />
+          Limpar filtros
+        </button>
       )}
     </div>
   );

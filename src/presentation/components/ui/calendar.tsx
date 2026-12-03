@@ -18,44 +18,39 @@ function Calendar({
     <DayPicker
       locale={ptBR}
       showOutsideDays={showOutsideDays}
-      className={cn('p-3', className)}
+      className={cn('relative p-1 text-foreground', className)}
       classNames={{
-        months: 'flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0',
-        month: 'space-y-4',
-        month_caption: 'flex justify-center pt-1 relative items-center',
-        caption_label: 'text-sm font-medium',
-        nav: 'space-x-1 flex items-center',
-        button_previous: cn(
-          'absolute left-1 h-7 w-7 bg-transparent p-0 opacity-50 hover:opacity-100 inline-flex items-center justify-center rounded-md hover:bg-slate-100 transition-colors'
-        ),
-        button_next: cn(
-          'absolute right-1 h-7 w-7 bg-transparent p-0 opacity-50 hover:opacity-100 inline-flex items-center justify-center rounded-md hover:bg-slate-100 transition-colors'
-        ),
-        month_grid: 'w-full border-collapse space-y-1',
+        months: 'flex flex-col sm:flex-row gap-4',
+        month: 'space-y-3',
+        month_caption: 'flex h-9 items-center justify-center',
+        caption_label: 'text-sm font-semibold capitalize',
+        nav: 'absolute inset-x-1 top-1 flex items-center justify-between',
+        button_previous:
+          'inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground',
+        button_next:
+          'inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground',
+        month_grid: 'w-full border-collapse',
         weekdays: 'flex',
-        weekday: 'text-slate-500 rounded-md w-9 font-normal text-[0.8rem]',
-        week: 'flex w-full mt-2',
-        day: 'h-9 w-9 text-center text-sm p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-outside)]:bg-slate-100/50 [&:has([aria-selected])]:bg-slate-100 first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20',
-        day_button: cn(
-          'h-9 w-9 p-0 font-normal aria-selected:opacity-100 hover:bg-slate-100 hover:text-slate-900 rounded-md transition-colors inline-flex items-center justify-center'
-        ),
-        range_end: 'day-range-end',
+        weekday:
+          'w-9 text-[0.75rem] font-medium uppercase text-subtle-foreground',
+        week: 'mt-1 flex w-full',
+        day: 'relative size-9 p-0 text-center text-sm',
+        day_button:
+          'inline-flex size-9 items-center justify-center rounded-lg font-normal transition-colors hover:bg-surface-muted',
         selected:
-          'bg-slate-900 text-white hover:bg-slate-900 hover:text-white focus:bg-slate-900 focus:text-white',
-        today: 'bg-slate-100 text-slate-900',
-        outside:
-          'day-outside text-slate-400 opacity-50 aria-selected:bg-slate-100/50 aria-selected:text-slate-400 aria-selected:opacity-30',
-        disabled: 'text-slate-400 opacity-50',
-        range_middle: 'aria-selected:bg-slate-100 aria-selected:text-slate-900',
+          '[&>button]:bg-primary [&>button]:text-primary-foreground [&>button]:font-semibold [&>button:hover]:bg-primary-hover',
+        today: '[&>button]:ring-1 [&>button]:ring-primary/50',
+        outside: 'text-subtle-foreground opacity-50',
+        disabled: 'pointer-events-none opacity-35',
         hidden: 'invisible',
         ...classNames,
       }}
       components={{
         Chevron: ({ orientation }) => {
           if (orientation === 'left') {
-            return <CaretLeftIcon className='h-4 w-4' />;
+            return <CaretLeftIcon className='size-4' weight='bold' />;
           }
-          return <CaretRightIcon className='h-4 w-4' />;
+          return <CaretRightIcon className='size-4' weight='bold' />;
         },
       }}
       {...props}

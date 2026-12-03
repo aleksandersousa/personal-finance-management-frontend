@@ -1,0 +1,44 @@
+/* Referência. Fonte da verdade: src/presentation/theme/*.css */
+
+:root {
+  --color-background: #f3f5fa;
+  --color-foreground: #0f172a;
+  --color-muted-foreground: #475569;
+  --color-subtle-foreground: #5b6b80;
+  --color-surface: #ffffff;
+  --color-surface-muted: #eef2f8;
+  --color-glass: rgb(255 255 255 / 0.62);
+  --color-glass-strong: rgb(255 255 255 / 0.86);
+  --color-border: rgb(15 23 42 / 0.08);
+  --color-input: rgb(15 23 42 / 0.14);
+  --color-primary: #2563eb;
+  --color-primary-foreground: #ffffff;
+  --color-success: #047857;
+  --color-warning: #b45309;
+  --color-danger: #c81e1e;
+
+  --font-sans: 'Fira Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Fira Code', ui-monospace, monospace;
+
+  --radius-control: 0.75rem;
+  --radius-card: 1.25rem;
+  --radius-sheet: 1.5rem;
+}
+
+.dark {
+  --color-background: #070b14;
+  --color-foreground: #e8edf5;
+  --color-muted-foreground: #a3b0c2;
+  --color-subtle-foreground: #8190a5;
+  --color-surface: #0f1626;
+  --color-surface-muted: rgb(255 255 255 / 0.05);
+  --color-glass: rgb(17 24 39 / 0.55);
+  --color-glass-strong: rgb(15 22 38 / 0.88);
+  --color-border: rgb(255 255 255 / 0.07);
+  --color-input: rgb(255 255 255 / 0.13);
+  --color-primary: #60a5fa;
+  --color-primary-foreground: #0b1220;
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+}

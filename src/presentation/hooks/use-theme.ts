@@ -1,70 +1,50 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { makeCookieStorageAdapter } from '@/main/factories/storage';
 
+const THEME_EVENT = 'themechange';
+
 const applyTheme = (isDark: boolean) => {
-  if (isDark) {
-    document.documentElement.classList.add('dark');
-  } else {
-    document.documentElement.classList.remove('dark');
-  }
+  document.documentElement.classList.toggle('dark', isDark);
+  window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: isDark }));
 };
+
+const readIsDark = () =>
+  typeof document !== 'undefined' &&
+  document.documentElement.classList.contains('dark');
 
 export const useTheme = () => {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
-  const storage = makeCookieStorageAdapter();
 
-  // Initialize theme from storage or system preference
   useEffect(() => {
     setIsMounted(true);
-    const initializeTheme = async () => {
-      try {
-        const savedTheme = (await storage.get('theme')) as string | null;
+    setIsDarkMode(readIsDark());
 
-        if (savedTheme) {
-          const isDark = savedTheme === 'dark';
-          setIsDarkMode(isDark);
-          applyTheme(isDark);
-        } else {
-          // Fallback to system preference
-          const systemPrefersDark = window.matchMedia(
-            '(prefers-color-scheme: dark)'
-          ).matches;
-          setIsDarkMode(systemPrefersDark);
-          applyTheme(systemPrefersDark);
-        }
-      } catch (error) {
-        console.error('Error initializing theme:', error);
-        // Fallback to system preference on error
-        const systemPrefersDark = window.matchMedia(
-          '(prefers-color-scheme: dark)'
-        ).matches;
-        setIsDarkMode(systemPrefersDark);
-        applyTheme(systemPrefersDark);
-      }
+    const handleChange = (event: Event) => {
+      setIsDarkMode(Boolean((event as CustomEvent<boolean>).detail));
     };
 
-    initializeTheme();
-  }, [storage]);
+    window.addEventListener(THEME_EVENT, handleChange);
+    return () => window.removeEventListener(THEME_EVENT, handleChange);
+  }, []);
 
-  const toggleTheme = async () => {
-    const newIsDarkMode = !isDarkMode;
-    setIsDarkMode(newIsDarkMode);
-    applyTheme(newIsDarkMode);
-
-    // Persist theme preference
+  const setTheme = useCallback(async (isDark: boolean) => {
+    applyTheme(isDark);
     try {
-      await storage.set('theme', newIsDarkMode ? 'dark' : 'light');
+      await makeCookieStorageAdapter().set('theme', isDark ? 'dark' : 'light');
     } catch (error) {
       console.error('Error saving theme preference:', error);
     }
-  };
+  }, []);
+
+  const toggleTheme = useCallback(() => setTheme(!readIsDark()), [setTheme]);
 
   return {
     isDarkMode,
     isMounted,
     toggleTheme,
+    setTheme,
   };
 };

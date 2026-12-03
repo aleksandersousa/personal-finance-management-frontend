@@ -1,199 +1,237 @@
 'use client';
 
 import React, { useEffect, useState, useTransition } from 'react';
-import { EntryModel } from '@/domain/models';
-import { Card } from '../ui/card';
-import { Badge } from '../ui/badge';
-import { Button } from '../ui/button';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../ui/select';
-import { PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react/dist/ssr';
-import { cn, formatCurrency, formatDate } from '@/lib/utils';
-import { redirect } from 'next/navigation';
+  ArrowDownLeftIcon,
+  ArrowsClockwiseIcon,
+  CheckIcon,
+  CircleNotchIcon,
+  DotsThreeVerticalIcon,
+  PencilSimpleIcon,
+  TrashIcon,
+} from '@phosphor-icons/react';
+import type { EntryModel } from '@/domain/models';
+import { cn, formatCurrency } from '@/lib/utils';
 import {
   deleteEntryAction,
   toggleEntryPaidStatusAction,
 } from '@/presentation/actions';
+import { daysFromToday, formatShortDate } from '@/presentation/helpers/month';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '../ui/dropdown-menu';
+import { Badge } from '../ui/badge';
+import { Money } from '../ui/money';
 import { DeleteEntryModal } from './delete-entry-modal';
-import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
 
 interface EntryListItemProps {
   entry: EntryModel;
+  categoryColor?: string | null;
   showActions?: boolean;
   listMonthFilter?: string;
 }
 
 export const EntryListItem: React.FC<EntryListItemProps> = ({
   entry,
+  categoryColor,
   showActions = true,
   listMonthFilter,
 }) => {
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [isTogglingPaid, startToggleTransition] = useTransition();
-  const [optimisticIsPaid, setOptimisticIsPaid] = useState(entry.isPaid);
   const router = useRouter();
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isToggling, startToggle] = useTransition();
+  const [isPaid, setIsPaid] = useState(entry.isPaid);
 
   useEffect(() => {
-    setOptimisticIsPaid(entry.isPaid);
+    setIsPaid(entry.isPaid);
   }, [entry.isPaid]);
 
-  const handleEdit = () => {
-    const query =
-      listMonthFilter && /^\d{4}-\d{2}$/.test(listMonthFilter)
-        ? `?month=${encodeURIComponent(listMonthFilter)}`
-        : '';
-    redirect(`/entries/${entry.id}/edit${query}`);
+  const isIncome = entry.entryType === 'INCOME';
+  const days = daysFromToday(new Date(entry.dueDate).toISOString());
+  const isOverdue = !isIncome && !isPaid && days < 0;
+
+  const editHref = `/entries/${entry.id}/edit${
+    listMonthFilter && /^\d{4}-\d{2}$/.test(listMonthFilter)
+      ? `?month=${encodeURIComponent(listMonthFilter)}`
+      : ''
+  }`;
+
+  const setPaid = (next: boolean, silent = false) => {
+    setIsPaid(next);
+    startToggle(async () => {
+      const result = await toggleEntryPaidStatusAction(entry, next);
+      if (!result.success) {
+        setIsPaid(!next);
+        toast.error(result.error || 'Não foi possível atualizar o pagamento');
+        return;
+      }
+      if (!silent) {
+        toast.success(next ? 'Conta paga' : 'Conta voltou para “a pagar”', {
+          description: `${entry.description} · ${formatCurrency(entry.amount)}`,
+          action: { label: 'Desfazer', onClick: () => setPaid(!next, true) },
+        });
+      }
+      router.refresh();
+    });
   };
 
-  const handleDeleteClick = () => {
-    setIsDeleteModalOpen(true);
-  };
-
-  const handleCloseModal = () => {
-    setIsDeleteModalOpen(false);
-  };
-
-  const handleDeleteWithModal = async (deleteAllOccurrences: boolean) => {
+  const handleDelete = async (deleteAllOccurrences: boolean) => {
     await deleteEntryAction(entry.id, deleteAllOccurrences);
     setIsDeleteModalOpen(false);
   };
 
-  const handlePaidStatusChange = async (value: string) => {
-    const newIsPaid = value === 'paid';
-    setOptimisticIsPaid(newIsPaid);
-
-    startToggleTransition(async () => {
-      const result = await toggleEntryPaidStatusAction(entry, newIsPaid);
-
-      if (!result.success) {
-        setOptimisticIsPaid(entry.isPaid);
-        toast.error(
-          result.error ||
-            'Erro ao atualizar status de pagamento. Tente novamente.'
-        );
-      } else {
-        toast.success(
-          newIsPaid
-            ? 'Despesa marcada como paga'
-            : 'Despesa marcada como não paga'
-        );
-        router.refresh();
-      }
-    });
-  };
-
   return (
-    <>
+    <li className='group flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-surface-muted/70 sm:px-3'>
+      {isIncome ? (
+        <span
+          className='flex size-8 shrink-0 items-center justify-center rounded-full bg-success-soft text-success'
+          aria-label='Receita'
+        >
+          <ArrowDownLeftIcon className='size-4' weight='bold' />
+        </span>
+      ) : (
+        <button
+          type='button'
+          onClick={() => setPaid(!isPaid)}
+          disabled={isToggling}
+          aria-pressed={isPaid}
+          aria-label={
+            isPaid
+              ? `Marcar ${entry.description} como não paga`
+              : `Marcar ${entry.description} como paga`
+          }
+          title={isPaid ? 'Desmarcar pagamento' : 'Marcar como paga'}
+          className='-m-1.5 flex size-11 shrink-0 items-center justify-center rounded-full disabled:cursor-wait'
+        >
+          <span
+            className={cn(
+              'flex size-6 items-center justify-center rounded-full border-2 transition-[background-color,border-color] duration-200',
+              isPaid
+                ? 'border-success-solid bg-success-solid text-white dark:text-[#04140d]'
+                : isOverdue
+                  ? 'border-danger/60 text-transparent hover:border-success-solid hover:text-success'
+                  : 'border-input text-transparent hover:border-success-solid hover:text-success'
+            )}
+          >
+            {isToggling ? (
+              <CircleNotchIcon
+                className='size-3.5 animate-spin text-muted-foreground'
+                weight='bold'
+              />
+            ) : (
+              <CheckIcon className='size-3.5' weight='bold' />
+            )}
+          </span>
+        </button>
+      )}
+
+      <button
+        type='button'
+        onClick={() => router.push(editHref)}
+        className='min-w-0 flex-1 text-left'
+      >
+        <p className='flex items-center gap-2'>
+          <span
+            className={cn(
+              'truncate text-sm font-medium',
+              !isIncome && isPaid ? 'text-muted-foreground' : 'text-foreground'
+            )}
+          >
+            {entry.description}
+          </span>
+          {entry.isFromPreviousMonth && (
+            <Badge variant='warning' className='shrink-0'>
+              Mês anterior
+            </Badge>
+          )}
+        </p>
+        <p className='mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground'>
+          <span
+            aria-hidden='true'
+            className='size-2 shrink-0 rounded-full'
+            style={{
+              backgroundColor: categoryColor ?? 'var(--color-category-8)',
+            }}
+          />
+          <span className='truncate'>
+            {entry.categoryName ?? 'Sem categoria'}
+          </span>
+          <span aria-hidden='true'>·</span>
+          <span
+            className={cn(
+              'whitespace-nowrap',
+              isOverdue && 'font-medium text-danger'
+            )}
+          >
+            {isOverdue ? 'Venceu ' : ''}
+            {formatShortDate(new Date(entry.dueDate).toISOString())}
+          </span>
+          {entry.recurrenceId && (
+            <ArrowsClockwiseIcon
+              className='size-3 shrink-0'
+              weight='bold'
+              aria-label='Recorrente'
+            />
+          )}
+        </p>
+      </button>
+
+      <Money
+        cents={entry.amount}
+        sign={isIncome ? 'plus' : 'none'}
+        className={cn(
+          'text-sm font-semibold',
+          isIncome
+            ? 'text-success'
+            : isPaid
+              ? 'text-muted-foreground'
+              : 'text-foreground'
+        )}
+      />
+
+      {showActions && (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            className='-mr-1 flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface hover:text-foreground data-[state=open]:bg-surface data-[state=open]:text-foreground'
+            aria-label={`Ações para ${entry.description}`}
+          >
+            <DotsThreeVerticalIcon className='size-5' weight='bold' />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align='end'>
+            <DropdownMenuItem onSelect={() => router.push(editHref)}>
+              <PencilSimpleIcon />
+              Editar
+            </DropdownMenuItem>
+            {!isIncome && (
+              <DropdownMenuItem onSelect={() => setPaid(!isPaid)}>
+                <CheckIcon />
+                {isPaid ? 'Marcar como não paga' : 'Marcar como paga'}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              destructive
+              onSelect={() => setIsDeleteModalOpen(true)}
+            >
+              <TrashIcon />
+              Excluir
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+
       <DeleteEntryModal
         entry={entry}
         isOpen={isDeleteModalOpen}
-        onClose={handleCloseModal}
-        onDelete={handleDeleteWithModal}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onDelete={handleDelete}
       />
-
-      <Card className='mb-4 shadow-none transition-all duration-200'>
-        <div className='flex items-center justify-between p-4'>
-          <div className='flex-1'>
-            <div className='font-medium text-foreground'>
-              {entry.description}
-            </div>
-
-            <div className='text-sm text-neutral-500 mt-1 flex items-center gap-2 flex-wrap'>
-              <span>
-                {entry.categoryName ?? 'Sem categoria'} •{' '}
-                {formatDate(entry.dueDate)}
-              </span>
-
-              {entry.recurrenceId && (
-                <Badge
-                  variant='secondary'
-                  className='bg-primary/10 text-primary'
-                >
-                  Fixa
-                </Badge>
-              )}
-
-              {entry.isFromPreviousMonth && (
-                <Badge
-                  variant='outline'
-                  className='border-warning text-warning text-xs'
-                >
-                  Mês Anterior
-                </Badge>
-              )}
-
-              {entry.entryType === 'EXPENSE' && (
-                <Select
-                  value={optimisticIsPaid ? 'paid' : 'unpaid'}
-                  onValueChange={handlePaidStatusChange}
-                  disabled={isTogglingPaid}
-                >
-                  <SelectTrigger
-                    className={cn(
-                      '!h-6 px-2 py-0 text-xs font-medium rounded-md border-0 shadow-none focus:ring-0 focus:ring-offset-0 w-auto min-w-fit gap-0 cursor-pointer',
-                      optimisticIsPaid
-                        ? 'bg-success hover:bg-success-400'
-                        : 'bg-error hover:bg-error-400',
-                      isTogglingPaid && 'opacity-50 cursor-not-allowed',
-                      '[&>svg]:hidden'
-                    )}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className='min-w-[120px]'>
-                    <SelectItem value='paid'>Pago</SelectItem>
-                    <SelectItem value='unpaid'>Não pago</SelectItem>
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-          </div>
-
-          <div className='flex items-center space-x-3'>
-            <div
-              className={cn(
-                'font-semibold',
-                entry.entryType === 'INCOME' ? 'text-success' : 'text-error'
-              )}
-            >
-              {entry.entryType === 'INCOME' ? '+' : '-'}
-              {formatCurrency(entry.amount)}
-            </div>
-
-            {showActions && (
-              <div className='flex items-center space-x-1'>
-                <Button
-                  variant='outline'
-                  size='icon'
-                  onClick={handleEdit}
-                  title='Editar entrada'
-                  data-testid='edit-button'
-                  className='h-8 w-8'
-                >
-                  <PencilSimpleIcon className='w-4 h-4' />
-                </Button>
-
-                <Button
-                  variant='outline'
-                  size='icon'
-                  onClick={handleDeleteClick}
-                  title='Excluir entrada'
-                  data-testid='delete-button'
-                  className='h-8 w-8'
-                >
-                  <TrashIcon className='w-4 h-4' />
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
-      </Card>
-    </>
+    </li>
   );
 };

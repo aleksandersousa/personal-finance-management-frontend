@@ -124,10 +124,10 @@ export function DateTimePicker({
       {label && (
         <label
           htmlFor={dateTimePickerId}
-          className='block text-sm text-foreground'
+          className='block text-sm font-medium text-foreground'
         >
           {label}
-          {required && <span className='text-red-500'>*</span>}
+          {required && <span className='ml-0.5 text-danger'>*</span>}
         </label>
       )}
 
@@ -137,9 +137,9 @@ export function DateTimePicker({
             id={dateTimePickerId}
             variant='outline'
             className={cn(
-              'w-full justify-start text-left font-normal h-9 rounded-lg shadow-none',
-              !selectedDate && 'text-foreground',
-              error && 'border-error',
+              'w-full justify-start text-left font-normal h-11',
+              !selectedDate && 'text-subtle-foreground',
+              error && 'border-danger',
               className
             )}
             disabled={disabled}
@@ -171,10 +171,10 @@ export function DateTimePicker({
                   : undefined
               }
             />
-            <div className='border-t pt-3 mt-3'>
+            <div className='border-t border-border pt-3 mt-3'>
               <div className='flex items-center gap-2'>
-                <ClockIcon className='h-4 w-4 text-neutral-900' />
-                <span className='text-sm font-medium text-neutral-900'>
+                <ClockIcon className='h-4 w-4 text-foreground' />
+                <span className='text-sm font-medium text-foreground'>
                   Hora
                 </span>
               </div>
@@ -185,17 +185,17 @@ export function DateTimePicker({
                   max='23'
                   value={hours}
                   onChange={e => handleTimeChange('hours', e.target.value)}
-                  className='w-16 text-center text-neutral-900'
+                  className='w-16 text-center text-foreground'
                   placeholder='00'
                 />
-                <span className='text-neutral-900'>:</span>
+                <span className='text-foreground'>:</span>
                 <Input
                   type='number'
                   min='0'
                   max='59'
                   value={minutes}
                   onChange={e => handleTimeChange('minutes', e.target.value)}
-                  className='w-16 text-center text-neutral-900'
+                  className='w-16 text-center text-foreground'
                   placeholder='00'
                 />
               </div>
@@ -213,14 +213,14 @@ export function DateTimePicker({
       </Popover>
 
       {error && (
-        <p className='text-sm text-error' id={`${dateTimePickerId}-error`}>
+        <p className='text-sm text-danger' id={`${dateTimePickerId}-error`}>
           {error}
         </p>
       )}
 
       {helperText && !error && (
         <p
-          className='text-sm text-foreground'
+          className='text-sm text-muted-foreground'
           id={`${dateTimePickerId}-helper`}
         >
           {helperText}

@@ -1,5 +1,5 @@
-import { PageLoading } from '@/presentation/components';
+import { FormPageSkeleton } from '@/presentation/components';
 
 export default function Loading() {
-  return <PageLoading text='Carregando categoria...' />;
+  return <FormPageSkeleton />;
 }
