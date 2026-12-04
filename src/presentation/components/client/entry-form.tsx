@@ -14,8 +14,9 @@ import {
   PlusIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react/dist/ssr';
-import type { CategoryModel } from '@/domain/models';
+import type { AccountModel, CategoryModel } from '@/domain/models';
 import type { EntryFormData } from '@/infra/validation';
+import { calculateCreditCardCycle } from '@/domain/credit-card-cycle';
 import { makeEntryFormValidator } from '@/main/factories/validation';
 import { cn, formatCurrencyInput, parseCurrencyInput } from '@/lib/utils';
 import { atLocalNoon } from '@/presentation/helpers/month';
@@ -25,8 +26,11 @@ import { DatePicker } from '../ui/date-picker';
 import { SegmentedControl } from '../ui/segmented-control';
 import { SwitchField } from '../ui/switch';
 import { Skeleton } from '../ui/loading';
+import { SimpleSelect } from '../ui/select';
 
 export type EntryKind = 'EXPENSE' | 'INCOME';
+
+const NONE_ACCOUNT = 'none';
 
 export interface EntryFormValues {
   entryType: EntryKind;
@@ -37,18 +41,22 @@ export interface EntryFormValues {
   issueDate?: Date;
   isPaid: boolean;
   isRecurring: boolean;
+  accountId?: string;
 }
 
 export type EntryFormSubmitData = EntryFormData & {
   isPaid: boolean;
   isRecurring: boolean;
   entryType: EntryKind;
+  accountId?: string | null;
 };
 
 export interface EntryFormProps {
   mode: 'create' | 'edit';
   categories: CategoryModel[];
+  accounts?: AccountModel[];
   isLoadingCategories?: boolean;
+  isLoadingAccounts?: boolean;
   initialValues?: Partial<EntryFormValues>;
   isSubmitting?: boolean;
   generalError?: string;
@@ -83,7 +91,9 @@ const chipClasses = (active: boolean) =>
 export const EntryForm: React.FC<EntryFormProps> = ({
   mode,
   categories,
+  accounts = [],
   isLoadingCategories = false,
+  isLoadingAccounts = false,
   initialValues,
   isSubmitting = false,
   generalError,
@@ -105,10 +115,13 @@ export const EntryForm: React.FC<EntryFormProps> = ({
     issueDate: initialValues?.issueDate,
     isPaid: initialValues?.isPaid ?? false,
     isRecurring: initialValues?.isRecurring ?? false,
+    accountId: initialValues?.accountId ?? '',
   }));
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [showMore, setShowMore] = useState(
-    mode === 'edit' && Boolean(initialValues?.issueDate)
+    mode === 'edit' &&
+      Boolean(initialValues?.issueDate) &&
+      !initialValues?.accountId
   );
 
   useEffect(() => {
@@ -123,12 +136,16 @@ export const EntryForm: React.FC<EntryFormProps> = ({
     () => categories.filter(c => c.type === values.entryType),
     [categories, values.entryType]
   );
+  const selectedAccount = accounts.find(
+    account => account.id === values.accountId
+  );
+  const isCard = Boolean(isExpense && selectedAccount);
 
   useEffect(() => {
     if (!values.categoryId) return;
     const selected = categories.find(c => c.id === values.categoryId);
     if (selected && selected.type !== values.entryType) {
-      setValues(prev => ({ ...prev, entryType: selected.type }));
+      setValues(prev => ({ ...prev, entryType: selected.type, accountId: '' }));
     }
   }, [categories, values.categoryId, values.entryType]);
 
@@ -150,9 +167,32 @@ export const EntryForm: React.FC<EntryFormProps> = ({
         entryType: type,
         categoryId: current && current.type === type ? prev.categoryId : '',
         isPaid: type === 'EXPENSE' ? prev.isPaid : false,
+        accountId: type === 'EXPENSE' ? prev.accountId : '',
       };
     });
   };
+
+  const selectAccount = (accountId: string) => {
+    const nextId = accountId === NONE_ACCOUNT ? '' : accountId;
+    setValues(prev => ({
+      ...prev,
+      accountId: nextId,
+      isPaid: nextId ? false : prev.isPaid,
+      isRecurring: nextId ? false : prev.isRecurring,
+      issueDate: nextId
+        ? (prev.issueDate ?? prev.dueDate ?? today())
+        : prev.issueDate,
+    }));
+  };
+
+  const purchaseDate = values.issueDate ?? today();
+  const computedDueDate = isCard
+    ? calculateCreditCardCycle(
+        purchaseDate,
+        selectedAccount!.closingDay,
+        selectedAccount!.dueDay
+      ).dueDate
+    : values.dueDate;
 
   const effectiveIssueDate = useMemo(() => {
     if (values.issueDate) return values.issueDate;
@@ -165,12 +205,16 @@ export const EntryForm: React.FC<EntryFormProps> = ({
     const addAnother = addAnotherRef.current;
     addAnotherRef.current = false;
 
+    const issueDate = isCard ? purchaseDate : effectiveIssueDate;
+    const dueDate = isCard ? atLocalNoon(computedDueDate) : values.dueDate;
+
     const result = validator.validate({
       description: values.description.trim(),
       amount: parseCurrencyInput(values.amount),
       categoryId: values.categoryId,
-      issueDate: effectiveIssueDate,
-      dueDate: values.dueDate,
+      issueDate,
+      dueDate,
+      accountId: isCard ? values.accountId : undefined,
     });
 
     if (!result.success) {
@@ -182,18 +226,27 @@ export const EntryForm: React.FC<EntryFormProps> = ({
     onSubmit(
       {
         ...result.data!,
-        isPaid: isExpense && values.isPaid,
-        isRecurring: values.isRecurring,
+        isPaid: isExpense && !isCard && values.isPaid,
+        isRecurring: !isCard && values.isRecurring,
         entryType: values.entryType,
+        accountId: isCard ? values.accountId : undefined,
       },
       { addAnother }
     );
   };
 
-  const isToday = sameDay(values.dueDate, today());
-  const isTomorrow = sameDay(values.dueDate, addDays(today(), 1));
-  const isCustomDate = !isToday && !isTomorrow;
+  const mainDate = isCard ? purchaseDate : values.dueDate;
+  const isToday = sameDay(mainDate, today());
+  const isTomorrow = sameDay(mainDate, addDays(today(), 1));
+  const isYesterday = sameDay(mainDate, addDays(today(), -1));
+  const isCustomDate = isCard
+    ? !isToday && !isYesterday
+    : !isToday && !isTomorrow;
   const typeLabel = isExpense ? 'despesa' : 'receita';
+  const setMainDate = (date: Date) => {
+    if (isCard) update('issueDate', date);
+    else update('dueDate', date);
+  };
 
   return (
     <form
@@ -349,9 +402,54 @@ export const EntryForm: React.FC<EntryFormProps> = ({
           <FieldMessage error={errors.categoryId?.[0]} />
         </fieldset>
 
+        {isExpense && (
+          <div>
+            {isLoadingAccounts && accounts.length === 0 ? (
+              <Skeleton className='h-11 w-full' />
+            ) : (
+              <SimpleSelect
+                label='Cartão de crédito'
+                value={values.accountId || NONE_ACCOUNT}
+                onValueChange={selectAccount}
+                disabled={isSubmitting}
+                placeholder='Nenhum'
+                helperText={
+                  accounts.length === 0
+                    ? undefined
+                    : isCard
+                      ? `Fecha dia ${selectedAccount!.closingDay} · vence dia ${selectedAccount!.dueDay}`
+                      : 'Opcional. A compra entra na fatura do cartão.'
+                }
+                options={[
+                  { value: NONE_ACCOUNT, label: 'Nenhum' },
+                  ...accounts.map(account => ({
+                    value: account.id,
+                    label: account.name,
+                  })),
+                ]}
+              />
+            )}
+            {accounts.length === 0 && !isLoadingAccounts && (
+              <p className='mt-1.5 text-sm text-muted-foreground'>
+                <Link
+                  href='/settings'
+                  className='font-medium text-primary hover:underline'
+                >
+                  Cadastre um cartão
+                </Link>{' '}
+                para lançar compras na fatura.
+              </p>
+            )}
+          </div>
+        )}
+
         <fieldset className='space-y-2'>
           <legend className='mb-2 text-sm font-medium text-foreground'>
-            {isExpense ? 'Vencimento' : 'Recebimento'}
+            {isCard
+              ? 'Data da compra'
+              : isExpense
+                ? 'Vencimento'
+                : 'Recebimento'}
           </legend>
           <div className='flex flex-wrap gap-2'>
             <button
@@ -359,22 +457,34 @@ export const EntryForm: React.FC<EntryFormProps> = ({
               className={chipClasses(isToday)}
               aria-pressed={isToday}
               disabled={isSubmitting}
-              onClick={() => update('dueDate', today())}
+              onClick={() => setMainDate(today())}
             >
               Hoje
             </button>
-            <button
-              type='button'
-              className={chipClasses(isTomorrow)}
-              aria-pressed={isTomorrow}
-              disabled={isSubmitting}
-              onClick={() => update('dueDate', addDays(today(), 1))}
-            >
-              Amanhã
-            </button>
+            {isCard ? (
+              <button
+                type='button'
+                className={chipClasses(isYesterday)}
+                aria-pressed={isYesterday}
+                disabled={isSubmitting}
+                onClick={() => setMainDate(addDays(today(), -1))}
+              >
+                Ontem
+              </button>
+            ) : (
+              <button
+                type='button'
+                className={chipClasses(isTomorrow)}
+                aria-pressed={isTomorrow}
+                disabled={isSubmitting}
+                onClick={() => setMainDate(addDays(today(), 1))}
+              >
+                Amanhã
+              </button>
+            )}
             <DatePicker
-              value={values.dueDate}
-              onChange={date => date && update('dueDate', atLocalNoon(date))}
+              value={mainDate}
+              onChange={date => date && setMainDate(atLocalNoon(date))}
               trigger={
                 <button
                   type='button'
@@ -384,67 +494,77 @@ export const EntryForm: React.FC<EntryFormProps> = ({
                 >
                   <CalendarBlankIcon className='size-4' />
                   {isCustomDate
-                    ? format(values.dueDate, "d 'de' MMM", { locale: ptBR })
+                    ? format(mainDate, "d 'de' MMM", { locale: ptBR })
                     : 'Outra data'}
                 </button>
               }
             />
           </div>
-          <FieldMessage error={errors.dueDate?.[0]} />
+          {isCard && (
+            <p className='text-sm text-muted-foreground'>
+              Vence em{' '}
+              {format(computedDueDate, "d 'de' MMMM", { locale: ptBR })}
+            </p>
+          )}
+          <FieldMessage error={errors.dueDate?.[0] || errors.issueDate?.[0]} />
         </fieldset>
 
-        <div className='space-y-2'>
-          {isExpense && (
-            <SwitchField
-              checked={values.isPaid}
-              onCheckedChange={checked => update('isPaid', checked)}
-              label='Já está paga'
-              description='Marque se você já pagou esta conta'
-              icon={<CheckCircleIcon weight='bold' />}
-              disabled={isSubmitting}
-            />
-          )}
-          <SwitchField
-            checked={values.isRecurring}
-            onCheckedChange={checked => update('isRecurring', checked)}
-            label='Repetir todo mês'
-            description={`${isExpense ? 'Conta' : 'Receita'} fixa, como aluguel ou salário`}
-            icon={<ArrowsClockwiseIcon weight='bold' />}
-            disabled={isSubmitting}
-          />
-        </div>
-
-        <div>
-          <button
-            type='button'
-            onClick={() => setShowMore(v => !v)}
-            aria-expanded={showMore}
-            className='flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground'
-          >
-            <CaretDownIcon
-              className={cn(
-                'size-4 transition-transform duration-200',
-                showMore && 'rotate-180'
-              )}
-              weight='bold'
-            />
-            Mais opções
-          </button>
-          {showMore && (
-            <div className='mt-3 animate-fade-in'>
-              <DatePicker
-                label='Data de emissão'
-                value={effectiveIssueDate}
-                onChange={date =>
-                  date && update('issueDate', atLocalNoon(date))
-                }
-                error={errors.issueDate?.[0]}
-                helperText='Quando a cobrança foi gerada. Por padrão, hoje.'
+        {!isCard && (
+          <div className='space-y-2'>
+            {isExpense && (
+              <SwitchField
+                checked={values.isPaid}
+                onCheckedChange={checked => update('isPaid', checked)}
+                label='Já está paga'
+                description='Marque se você já pagou esta conta'
+                icon={<CheckCircleIcon weight='bold' />}
                 disabled={isSubmitting}
               />
-            </div>
-          )}
-        </div>
+            )}
+            <SwitchField
+              checked={values.isRecurring}
+              onCheckedChange={checked => update('isRecurring', checked)}
+              label='Repetir todo mês'
+              description={`${isExpense ? 'Conta' : 'Receita'} fixa, como aluguel ou salário`}
+              icon={<ArrowsClockwiseIcon weight='bold' />}
+              disabled={isSubmitting}
+            />
+          </div>
+        )}
+
+        {!isCard && (
+          <div>
+            <button
+              type='button'
+              onClick={() => setShowMore(v => !v)}
+              aria-expanded={showMore}
+              className='flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground'
+            >
+              <CaretDownIcon
+                className={cn(
+                  'size-4 transition-transform duration-200',
+                  showMore && 'rotate-180'
+                )}
+                weight='bold'
+              />
+              Mais opções
+            </button>
+            {showMore && (
+              <div className='mt-3 animate-fade-in'>
+                <DatePicker
+                  label='Data de emissão'
+                  value={effectiveIssueDate}
+                  onChange={date =>
+                    date && update('issueDate', atLocalNoon(date))
+                  }
+                  error={errors.issueDate?.[0]}
+                  helperText='Quando a cobrança foi gerada. Por padrão, hoje.'
+                  disabled={isSubmitting}
+                />
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className='flex shrink-0 flex-col-reverse gap-2 border-t border-border px-5 py-4 sm:flex-row sm:items-center sm:px-6'>
@@ -480,7 +600,11 @@ export const EntryForm: React.FC<EntryFormProps> = ({
             !onCancel && mode !== 'create' && 'w-full sm:w-auto sm:ml-auto'
           )}
         >
-          {mode === 'create' ? `Adicionar ${typeLabel}` : 'Salvar alterações'}
+          {mode === 'create'
+            ? isCard
+              ? 'Adicionar compra'
+              : `Adicionar ${typeLabel}`
+            : 'Salvar alterações'}
         </Button>
       </div>
     </form>

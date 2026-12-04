@@ -11,7 +11,7 @@ import { logoutAction } from '@/presentation/actions/auth/logout-action';
 
 export async function updateEntryAction(
   id: string,
-  data: EntryFormData,
+  data: Omit<EntryFormData, 'accountId'> & { accountId?: string | null },
   listMonthFilter?: string,
   isPaid?: boolean,
   isRecurring?: boolean,
@@ -37,12 +37,17 @@ export async function updateEntryAction(
       recurrenceId: isRecurring ? (existingRecurrenceId ?? undefined) : null,
       recurrenceType:
         isRecurring && !existingRecurrenceId ? ('MONTHLY' as const) : undefined,
+      accountId: data.accountId || null,
     };
 
     const updateEntry = makeRemoteUpdateEntry();
     const updatedEntry = await updateEntry.update(params);
 
-    if (updatedEntry.entryType === 'EXPENSE' && isPaid !== undefined) {
+    if (
+      updatedEntry.entryType === 'EXPENSE' &&
+      isPaid !== undefined &&
+      !updatedEntry.statementId
+    ) {
       const togglePaymentStatus = makeRemoteToggleMonthlyPaymentStatus();
       await togglePaymentStatus.toggle({
         entryId: id,

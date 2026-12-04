@@ -18,3 +18,5 @@ export * from './theme-toggle';
 export * from './user-menu';
 export * from './app-shell';
 export * from './settings-panel';
+export * from './credit-cards-card';
+export * from './statement-detail';

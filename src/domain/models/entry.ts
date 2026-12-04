@@ -10,6 +10,9 @@ export interface EntryModel {
   isPaid: boolean;
   entryType?: 'INCOME' | 'EXPENSE';
   categoryName?: string | null;
+  statementId?: string | null;
+  accountId?: string | null;
+  accountName?: string | null;
   isFromPreviousMonth?: boolean;
   createdAt: Date;
   updatedAt: Date;

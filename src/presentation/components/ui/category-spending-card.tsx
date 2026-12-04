@@ -10,6 +10,7 @@ import { EmptyState } from './empty-state';
 export interface CategorySpendingCardProps {
   total: number;
   categories: CategorySpending[];
+  month?: string;
 }
 
 const formatPct = (value: number) =>
@@ -18,6 +19,7 @@ const formatPct = (value: number) =>
 export const CategorySpendingCard: React.FC<CategorySpendingCardProps> = ({
   total,
   categories,
+  month,
 }) => (
   <Card className='flex h-full w-full flex-col animate-fade-up [animation-delay:120ms]'>
     <CardHeader>
@@ -58,35 +60,55 @@ export const CategorySpendingCard: React.FC<CategorySpendingCardProps> = ({
           </div>
 
           <ul className='mt-5 space-y-1'>
-            {categories.map(category => (
-              <li
-                key={category.id}
-                className='flex items-center gap-3 rounded-xl px-2 py-2 -mx-2 transition-colors hover:bg-surface-muted'
-              >
-                <span
-                  aria-hidden='true'
-                  className='size-2.5 shrink-0 rounded-full'
-                  style={{ backgroundColor: category.color }}
-                />
-                <div className='min-w-0 flex-1'>
-                  <p className='truncate text-sm font-medium text-foreground'>
-                    {category.name}
-                  </p>
-                  <p className='text-xs text-muted-foreground'>
-                    <Money cents={category.total} />
-                    {category.unpaid > 0 && (
-                      <span className='text-warning'>
-                        {' '}
-                        · {formatCurrency(category.unpaid)} a pagar
-                      </span>
-                    )}
-                  </p>
-                </div>
-                <span className='money text-sm font-semibold text-foreground'>
-                  {formatPct(category.percentage)}
-                </span>
-              </li>
-            ))}
+            {categories.map(category => {
+              const href =
+                month && category.id !== 'others'
+                  ? `/entries?month=${encodeURIComponent(month)}&category=${encodeURIComponent(category.id)}&entryType=EXPENSE`
+                  : null;
+              const content = (
+                <>
+                  <span
+                    aria-hidden='true'
+                    className='size-2.5 shrink-0 rounded-full'
+                    style={{ backgroundColor: category.color }}
+                  />
+                  <div className='min-w-0 flex-1'>
+                    <p className='truncate text-sm font-medium text-foreground'>
+                      {category.name}
+                    </p>
+                    <p className='text-xs text-muted-foreground'>
+                      <Money cents={category.total} />
+                      {category.unpaid > 0 && (
+                        <span className='text-warning'>
+                          {' '}
+                          · {formatCurrency(category.unpaid)} a pagar
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                  <span className='money text-sm font-semibold text-foreground'>
+                    {formatPct(category.percentage)}
+                  </span>
+                </>
+              );
+
+              return (
+                <li key={category.id}>
+                  {href ? (
+                    <Link
+                      href={href}
+                      className='flex items-center gap-3 rounded-xl px-2 py-2 -mx-2 transition-colors hover:bg-surface-muted'
+                    >
+                      {content}
+                    </Link>
+                  ) : (
+                    <div className='flex items-center gap-3 rounded-xl px-2 py-2 -mx-2'>
+                      {content}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
 
           <Link

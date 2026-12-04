@@ -2,7 +2,6 @@ import React from 'react';
 import type {
   CashFlowForecastModel,
   CategoryModel,
-  EntryModel,
   MonthlySummaryModel,
 } from '@/domain/models';
 import {
@@ -23,7 +22,6 @@ import { BillsCard } from '../components/client/bills-card';
 export interface DashboardPageProps {
   month: string;
   summary: MonthlySummaryModel;
-  paidEntries: EntryModel[];
   categories: CategoryModel[];
   forecast: CashFlowForecastModel | null;
   alerts: BillAlerts | null;
@@ -32,7 +30,6 @@ export interface DashboardPageProps {
 export const DashboardPage: React.FC<DashboardPageProps> = ({
   month,
   summary,
-  paidEntries,
   categories,
   forecast,
   alerts,
@@ -43,7 +40,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const colorsById = Object.fromEntries(categories.map(c => [c.id, c.color]));
 
   const unpaid = buildUnpaidBills(summary, colorsByName);
-  const paid = buildPaidBills(paidEntries, colorsByName);
+  const paid = buildPaidBills(summary.openExpenses?.paid ?? [], colorsByName);
   const overdue = unpaid.filter(bill => daysFromToday(bill.dueDate) < 0);
 
   const breakdownItems =
@@ -97,6 +94,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           <CategorySpendingCard
             total={spending.total}
             categories={spending.categories}
+            month={month}
           />
         </div>
       </div>

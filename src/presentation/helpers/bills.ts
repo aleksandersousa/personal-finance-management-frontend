@@ -1,6 +1,5 @@
 import type {
   CategoryBreakdownItemModel,
-  EntryModel,
   MonthlySummaryModel,
   OpenExpenseItemModel,
 } from '@/domain/models';
@@ -23,6 +22,7 @@ export interface Bill {
   isRecurring: boolean;
   isPaid: boolean;
   fromPreviousMonth: boolean;
+  kind: 'entry' | 'statement';
 }
 
 export interface AlertGroup {
@@ -50,7 +50,8 @@ const toDateString = (value: Date | string) =>
 const fromOpenExpense = (
   item: OpenExpenseItemModel,
   fromPreviousMonth: boolean,
-  colors: CategoryColorMap
+  colors: CategoryColorMap,
+  isPaid = false
 ): Bill => ({
   id: item.id,
   description: item.description,
@@ -59,22 +60,9 @@ const fromOpenExpense = (
   categoryName: item.categoryName,
   categoryColor: item.categoryName ? (colors[item.categoryName] ?? null) : null,
   isRecurring: Boolean(item.recurrenceId),
-  isPaid: false,
+  isPaid,
   fromPreviousMonth,
-});
-
-const fromEntry = (entry: EntryModel, colors: CategoryColorMap): Bill => ({
-  id: entry.id,
-  description: entry.description,
-  amount: entry.amount,
-  dueDate: toDateString(entry.dueDate),
-  categoryName: entry.categoryName ?? null,
-  categoryColor: entry.categoryName
-    ? (colors[entry.categoryName] ?? null)
-    : null,
-  isRecurring: Boolean(entry.recurrenceId),
-  isPaid: entry.isPaid,
-  fromPreviousMonth: false,
+  kind: item.kind ?? 'entry',
 });
 
 const byDueDate = (a: Bill, b: Bill) =>
@@ -111,13 +99,10 @@ export const buildUnpaidBills = (
 };
 
 export const buildPaidBills = (
-  entries: EntryModel[],
+  items: OpenExpenseItemModel[] = [],
   colors: CategoryColorMap = {}
 ): Bill[] =>
-  entries
-    .filter(entry => entry.entryType !== 'INCOME' && entry.isPaid)
-    .map(entry => fromEntry(entry, colors))
-    .sort(byDueDate);
+  items.map(item => fromOpenExpense(item, false, colors, true)).sort(byDueDate);
 
 const group = (bills: Bill[]): AlertGroup => ({
   count: bills.length,

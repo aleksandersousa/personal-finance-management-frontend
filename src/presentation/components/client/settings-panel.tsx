@@ -9,9 +9,10 @@ import {
   SunIcon,
   TagIcon,
 } from '@phosphor-icons/react';
-import type { UserModel } from '@/domain/models';
+import type { AccountModel, UserModel } from '@/domain/models';
 import { logoutAction } from '@/presentation/actions';
 import { useTheme } from '@/presentation/hooks/use-theme';
+import { CreditCardsCard } from './credit-cards-card';
 import {
   Card,
   CardContent,
@@ -25,9 +26,10 @@ import { Avatar } from './user-menu';
 
 type ThemeOption = 'light' | 'dark';
 
-export const SettingsPanel: React.FC<{ user: UserModel | null }> = ({
-  user,
-}) => {
+export const SettingsPanel: React.FC<{
+  user: UserModel | null;
+  accounts: AccountModel[];
+}> = ({ user, accounts }) => {
   const { isDarkMode, isMounted, setTheme } = useTheme();
   const [isSigningOut, startSignOut] = useTransition();
 
@@ -87,6 +89,8 @@ export const SettingsPanel: React.FC<{ user: UserModel | null }> = ({
           />
         </CardHeader>
       </Card>
+
+      <CreditCardsCard accounts={accounts} />
 
       <Card>
         <CardContent className='p-2 sm:p-2'>

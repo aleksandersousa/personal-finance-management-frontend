@@ -11,8 +11,12 @@ import React, {
 } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import type { CategoryModel } from '@/domain/models';
-import { addEntryAction, loadCategoriesAction } from '@/presentation/actions';
+import type { AccountModel, CategoryModel } from '@/domain/models';
+import {
+  addEntryAction,
+  loadAccountsAction,
+  loadCategoriesAction,
+} from '@/presentation/actions';
 import { isRedirectError } from '@/presentation/helpers/is-redirect-error';
 import { formatCurrency } from '@/lib/utils';
 import {
@@ -58,23 +62,31 @@ export const QuickAddProvider: React.FC<{ children: React.ReactNode }> = ({
   const [formKey, setFormKey] = useState(0);
   const [initialType, setInitialType] = useState<EntryKind>('EXPENSE');
   const [categories, setCategories] = useState<CategoryModel[]>([]);
+  const [accounts, setAccounts] = useState<AccountModel[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(false);
+  const [isLoadingAccounts, setIsLoadingAccounts] = useState(false);
   const [generalError, setGeneralError] = useState<string>();
   const [isSubmitting, startSubmit] = useTransition();
 
-  const loadCategories = useCallback(async () => {
+  const loadFormData = useCallback(async () => {
     setIsLoadingCategories(true);
+    setIsLoadingAccounts(true);
     try {
-      const result = await loadCategoriesAction({
-        includeStats: false,
-        limit: 100,
-      });
-      setCategories(result.data ?? []);
+      const [categoryResult, accountResult] = await Promise.all([
+        loadCategoriesAction({
+          includeStats: false,
+          limit: 100,
+        }),
+        loadAccountsAction(),
+      ]);
+      setCategories(categoryResult.data ?? []);
+      setAccounts(accountResult);
     } catch (error) {
       if (isRedirectError(error)) throw error;
-      console.error('Error loading categories:', error);
+      console.error('Error loading quick add data:', error);
     } finally {
       setIsLoadingCategories(false);
+      setIsLoadingAccounts(false);
     }
   }, []);
 
@@ -84,9 +96,9 @@ export const QuickAddProvider: React.FC<{ children: React.ReactNode }> = ({
       setGeneralError(undefined);
       setFormKey(key => key + 1);
       setOpen(true);
-      loadCategories();
+      loadFormData();
     },
-    [loadCategories]
+    [loadFormData]
   );
 
   useEffect(() => {
@@ -174,7 +186,9 @@ export const QuickAddProvider: React.FC<{ children: React.ReactNode }> = ({
             mode='create'
             autoFocus
             categories={categories}
+            accounts={accounts}
             isLoadingCategories={isLoadingCategories}
+            isLoadingAccounts={isLoadingAccounts}
             initialValues={{ entryType: initialType }}
             isSubmitting={isSubmitting}
             generalError={generalError}

@@ -5,9 +5,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { ArrowLeftIcon } from '@phosphor-icons/react';
-import type { CategoryModel } from '@/domain/models';
+import type { AccountModel, CategoryModel } from '@/domain/models';
 import { formatCurrency } from '@/lib/utils';
-import { addEntryAction, loadCategoriesAction } from '../actions';
+import {
+  addEntryAction,
+  loadAccountsAction,
+  loadCategoriesAction,
+} from '../actions';
 import { Card } from '../components/ui/card';
 import {
   EntryForm,
@@ -18,7 +22,9 @@ import { isRedirectError } from '../helpers/is-redirect-error';
 export const AddEntryPage: React.FC = () => {
   const router = useRouter();
   const [categories, setCategories] = useState<CategoryModel[]>([]);
+  const [accounts, setAccounts] = useState<AccountModel[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
+  const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
   const [generalError, setGeneralError] = useState<string>();
   const [formKey, setFormKey] = useState(0);
   const [isSubmitting, startSubmit] = useTransition();
@@ -32,6 +38,13 @@ export const AddEntryPage: React.FC = () => {
         console.error('Error loading categories:', error);
       })
       .finally(() => active && setIsLoadingCategories(false));
+    loadAccountsAction()
+      .then(result => active && setAccounts(result))
+      .catch(error => {
+        if (isRedirectError(error)) throw error;
+        console.error('Error loading accounts:', error);
+      })
+      .finally(() => active && setIsLoadingAccounts(false));
     return () => {
       active = false;
     };
@@ -92,7 +105,9 @@ export const AddEntryPage: React.FC = () => {
           mode='create'
           autoFocus
           categories={categories}
+          accounts={accounts}
           isLoadingCategories={isLoadingCategories}
+          isLoadingAccounts={isLoadingAccounts}
           isSubmitting={isSubmitting}
           generalError={generalError}
           onSubmit={handleSubmit}

@@ -1,8 +1,5 @@
 import { DashboardPage, buildDashboardAlerts } from '@/presentation/pages';
-import {
-  loadCashFlowForecastAction,
-  loadEntriesByMonthAction,
-} from '@/presentation/actions';
+import { loadCashFlowForecastAction } from '@/presentation/actions';
 import {
   getAllCategories,
   getMonthlySummary,
@@ -40,25 +37,13 @@ export default async function DashboardPageRoute({ searchParams }: PageProps) {
     : 6;
 
   try {
-    const [
-      summaryResult,
-      categoriesResult,
-      paidResult,
-      forecastResult,
-      currentResult,
-    ] = await Promise.allSettled([
-      getMonthlySummary(month),
-      getAllCategories(),
-      loadEntriesByMonthAction({
-        month,
-        entryType: 'EXPENSE',
-        limit: '100',
-        sort: 'dueDate',
-        order: 'asc',
-      }),
-      loadCashFlowForecastAction(forecastCount, true, false),
-      getMonthlySummary(currentMonth),
-    ]);
+    const [summaryResult, categoriesResult, forecastResult, currentResult] =
+      await Promise.allSettled([
+        getMonthlySummary(month),
+        getAllCategories(),
+        loadCashFlowForecastAction(forecastCount, true, false),
+        getMonthlySummary(currentMonth),
+      ]);
 
     if (summaryResult.status === 'rejected') {
       throw summaryResult.reason;
@@ -71,7 +56,6 @@ export default async function DashboardPageRoute({ searchParams }: PageProps) {
         month={month}
         summary={summaryResult.value}
         categories={settledValue(categoriesResult)?.data ?? []}
-        paidEntries={settledValue(paidResult)?.data ?? []}
         forecast={settledValue(forecastResult)}
         alerts={currentSummary ? buildDashboardAlerts(currentSummary) : null}
       />

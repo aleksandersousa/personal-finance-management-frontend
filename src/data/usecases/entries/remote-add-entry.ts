@@ -17,6 +17,7 @@ export class RemoteAddEntry implements AddEntry {
       categoryId: params.categoryId,
       recurrenceId: params.recurrenceId,
       recurrenceType: params.recurrenceType,
+      accountId: params.accountId,
     };
     const response = await this.httpClient.post<EntryModel>(
       this.url,
@@ -35,6 +36,9 @@ export class RemoteAddEntry implements AddEntry {
       isPaid: response.isPaid ?? false,
       entryType: response.entryType,
       categoryName: response.categoryName || null,
+      statementId: response.statementId ?? null,
+      accountId: response.accountId ?? null,
+      accountName: response.accountName ?? null,
       createdAt: new Date(response.createdAt),
       updatedAt: new Date(response.updatedAt),
     };
