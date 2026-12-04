@@ -8,6 +8,7 @@ import {
   ArrowsClockwiseIcon,
   CheckIcon,
   CircleNotchIcon,
+  CreditCardIcon,
   DotsThreeVerticalIcon,
   PencilSimpleIcon,
   TrashIcon,
@@ -53,8 +54,9 @@ export const EntryListItem: React.FC<EntryListItemProps> = ({
   }, [entry.isPaid]);
 
   const isIncome = entry.entryType === 'INCOME';
+  const isCardPurchase = Boolean(entry.statementId);
   const days = daysFromToday(new Date(entry.dueDate).toISOString());
-  const isOverdue = !isIncome && !isPaid && days < 0;
+  const isOverdue = !isIncome && !isPaid && !isCardPurchase && days < 0;
 
   const editHref = `/entries/${entry.id}/edit${
     listMonthFilter && /^\d{4}-\d{2}$/.test(listMonthFilter)
@@ -88,12 +90,21 @@ export const EntryListItem: React.FC<EntryListItemProps> = ({
 
   return (
     <li className='group flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-surface-muted/70 sm:px-3'>
-      {isIncome ? (
+      {isIncome || isCardPurchase ? (
         <span
-          className='flex size-8 shrink-0 items-center justify-center rounded-full bg-success-soft text-success'
-          aria-label='Receita'
+          className={cn(
+            'flex size-8 shrink-0 items-center justify-center rounded-full',
+            isIncome
+              ? 'bg-success-soft text-success'
+              : 'bg-surface-muted text-muted-foreground'
+          )}
+          aria-label={isIncome ? 'Receita' : 'Compra no cartão'}
         >
-          <ArrowDownLeftIcon className='size-4' weight='bold' />
+          {isIncome ? (
+            <ArrowDownLeftIcon className='size-4' weight='bold' />
+          ) : (
+            <CreditCardIcon className='size-4' weight='bold' />
+          )}
         </span>
       ) : (
         <button
@@ -162,6 +173,12 @@ export const EntryListItem: React.FC<EntryListItemProps> = ({
           <span className='truncate'>
             {entry.categoryName ?? 'Sem categoria'}
           </span>
+          {entry.accountName && (
+            <>
+              <span aria-hidden='true'>·</span>
+              <span className='truncate'>{entry.accountName}</span>
+            </>
+          )}
           <span aria-hidden='true'>·</span>
           <span
             className={cn(
@@ -169,8 +186,9 @@ export const EntryListItem: React.FC<EntryListItemProps> = ({
               isOverdue && 'font-medium text-danger'
             )}
           >
-            {isOverdue ? 'Venceu ' : ''}
-            {formatShortDate(new Date(entry.dueDate).toISOString())}
+            {isCardPurchase
+              ? formatShortDate(new Date(entry.issueDate).toISOString())
+              : `${isOverdue ? 'Venceu ' : ''}${formatShortDate(new Date(entry.dueDate).toISOString())}`}
           </span>
           {entry.recurrenceId && (
             <ArrowsClockwiseIcon
@@ -208,7 +226,7 @@ export const EntryListItem: React.FC<EntryListItemProps> = ({
               <PencilSimpleIcon />
               Editar
             </DropdownMenuItem>
-            {!isIncome && (
+            {!isIncome && !isCardPurchase && (
               <DropdownMenuItem onSelect={() => setPaid(!isPaid)}>
                 <CheckIcon />
                 {isPaid ? 'Marcar como não paga' : 'Marcar como paga'}

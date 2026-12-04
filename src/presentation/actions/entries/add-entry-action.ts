@@ -15,6 +15,7 @@ export type AddEntryActionResult =
 type AddEntryActionInput = EntryFormData & {
   isPaid?: boolean;
   isRecurring?: boolean;
+  accountId?: string | null;
 };
 
 export async function addEntryAction(
@@ -37,12 +38,17 @@ export async function addEntryAction(
       issueDate: data.issueDate,
       dueDate: data.dueDate,
       recurrenceType: data.isRecurring ? ('MONTHLY' as const) : undefined,
+      accountId: data.accountId || undefined,
     };
 
     const addEntry = makeRemoteAddEntry();
     const createdEntry = await addEntry.add(params);
 
-    if (createdEntry.entryType === 'EXPENSE' && data.isPaid) {
+    if (
+      createdEntry.entryType === 'EXPENSE' &&
+      data.isPaid &&
+      !createdEntry.statementId
+    ) {
       const togglePaymentStatus = makeRemoteToggleMonthlyPaymentStatus();
       await togglePaymentStatus.toggle({
         entryId: createdEntry.id,

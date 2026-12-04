@@ -1,10 +1,13 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import {
   ArrowsClockwiseIcon,
+  CaretRightIcon,
   CheckIcon,
   CircleNotchIcon,
+  CreditCardIcon,
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import {
@@ -72,44 +75,69 @@ export const BillRow: React.FC<BillRowProps> = ({
         </span>
       </button>
 
-      <div className='min-w-0 flex-1'>
-        <p
-          className={cn(
-            'truncate text-sm font-medium',
-            bill.isPaid ? 'text-muted-foreground' : 'text-foreground'
-          )}
-        >
-          {bill.description}
-        </p>
-        <p className='mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground'>
-          {bill.categoryName && (
-            <>
-              <span
-                aria-hidden='true'
-                className='size-2 shrink-0 rounded-full'
-                style={{
-                  backgroundColor:
-                    bill.categoryColor ?? 'var(--color-category-8)',
-                }}
-              />
-              <span className='truncate'>{bill.categoryName}</span>
-              <span aria-hidden='true'>·</span>
-            </>
-          )}
-          <span className={cn('whitespace-nowrap', dueToneClasses[status])}>
-            {bill.isPaid
-              ? `Vencia ${formatShortDate(bill.dueDate)}`
-              : describeDue(bill)}
-          </span>
-          {bill.isRecurring && (
-            <ArrowsClockwiseIcon
-              className='size-3 shrink-0'
+      {bill.kind === 'statement' ? (
+        <Link href={`/statements/${bill.id}`} className='min-w-0 flex-1'>
+          <p
+            className={cn(
+              'flex items-center gap-1.5 truncate text-sm font-medium',
+              bill.isPaid ? 'text-muted-foreground' : 'text-foreground'
+            )}
+          >
+            <CreditCardIcon className='size-3.5 shrink-0' weight='bold' />
+            <span className='truncate'>{bill.description}</span>
+            <CaretRightIcon
+              className='size-3.5 shrink-0 text-subtle-foreground'
               weight='bold'
-              aria-label='Recorrente'
             />
-          )}
-        </p>
-      </div>
+          </p>
+          <p className='mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground'>
+            <span className={cn('whitespace-nowrap', dueToneClasses[status])}>
+              {bill.isPaid
+                ? `Vencia ${formatShortDate(bill.dueDate)}`
+                : describeDue(bill)}
+            </span>
+          </p>
+        </Link>
+      ) : (
+        <div className='min-w-0 flex-1'>
+          <p
+            className={cn(
+              'truncate text-sm font-medium',
+              bill.isPaid ? 'text-muted-foreground' : 'text-foreground'
+            )}
+          >
+            {bill.description}
+          </p>
+          <p className='mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground'>
+            {bill.categoryName && (
+              <>
+                <span
+                  aria-hidden='true'
+                  className='size-2 shrink-0 rounded-full'
+                  style={{
+                    backgroundColor:
+                      bill.categoryColor ?? 'var(--color-category-8)',
+                  }}
+                />
+                <span className='truncate'>{bill.categoryName}</span>
+                <span aria-hidden='true'>·</span>
+              </>
+            )}
+            <span className={cn('whitespace-nowrap', dueToneClasses[status])}>
+              {bill.isPaid
+                ? `Vencia ${formatShortDate(bill.dueDate)}`
+                : describeDue(bill)}
+            </span>
+            {bill.isRecurring && (
+              <ArrowsClockwiseIcon
+                className='size-3 shrink-0'
+                weight='bold'
+                aria-label='Recorrente'
+              />
+            )}
+          </p>
+        </div>
+      )}
 
       <Money
         cents={bill.amount}

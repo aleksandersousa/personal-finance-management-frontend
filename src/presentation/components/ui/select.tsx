@@ -193,6 +193,7 @@ export interface SimpleSelectProps
   options: SelectOption[];
   placeholder?: string;
   className?: string;
+  required?: boolean;
 }
 
 function SimpleSelect({

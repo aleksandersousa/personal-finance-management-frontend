@@ -19,6 +19,7 @@ export class RemoteUpdateEntry implements UpdateEntry {
         categoryId: params.categoryId,
         recurrenceId: params.recurrenceId,
         recurrenceType: params.recurrenceType,
+        accountId: params.accountId,
       }
     );
 
@@ -34,6 +35,9 @@ export class RemoteUpdateEntry implements UpdateEntry {
       isPaid: httpResponse.isPaid ?? false,
       entryType: httpResponse.entryType,
       categoryName: httpResponse.categoryName || null,
+      statementId: httpResponse.statementId ?? null,
+      accountId: httpResponse.accountId ?? null,
+      accountName: httpResponse.accountName ?? null,
       createdAt: new Date(httpResponse.createdAt),
       updatedAt: new Date(httpResponse.updatedAt),
     };

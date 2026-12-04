@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { toggleMonthlyPaymentStatusAction } from '@/presentation/actions';
+import {
+  toggleMonthlyPaymentStatusAction,
+  toggleStatementPaymentStatusAction,
+} from '@/presentation/actions';
 import type { Bill } from '@/presentation/helpers/bills';
 import { formatCurrency } from '@/lib/utils';
 
@@ -21,10 +24,16 @@ export const useBillPayment = (resetKey: unknown) => {
       setOverrides(prev => ({ ...prev, [bill.id]: isPaid }));
       setPendingIds(prev => new Set(prev).add(bill.id));
 
-      const result = await toggleMonthlyPaymentStatusAction({
-        entryId: bill.id,
-        isPaid,
-      });
+      const result =
+        bill.kind === 'statement'
+          ? await toggleStatementPaymentStatusAction({
+              statementId: bill.id,
+              isPaid,
+            })
+          : await toggleMonthlyPaymentStatusAction({
+              entryId: bill.id,
+              isPaid,
+            });
 
       setPendingIds(prev => {
         const next = new Set(prev);

@@ -12,4 +12,5 @@ export type AddEntryParams = {
   categoryId: string;
   recurrenceId?: string | null;
   recurrenceType?: 'MONTHLY';
+  accountId?: string | null;
 };

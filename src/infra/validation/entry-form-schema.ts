@@ -20,6 +20,10 @@ export const entryFormSchema = z
     dueDate: z.date({
       message: 'Data de vencimento inválida',
     }),
+    accountId: z.preprocess(
+      val => (val === null || val === '' || val === 'none' ? undefined : val),
+      z.string().optional()
+    ),
   })
   .refine(
     data => {

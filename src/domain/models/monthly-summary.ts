@@ -21,11 +21,13 @@ export interface OpenExpenseItemModel {
   dueDate: string | Date;
   categoryName: string | null;
   recurrenceId: string | null;
+  kind?: 'entry' | 'statement';
 }
 
 export interface OpenExpensesModel {
   currentMonth: OpenExpenseItemModel[];
   overdue: OpenExpenseItemModel[];
+  paid?: OpenExpenseItemModel[];
 }
 
 export interface MonthlySummaryModel {

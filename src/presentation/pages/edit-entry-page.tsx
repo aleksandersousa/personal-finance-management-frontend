@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeftIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import type { EntryModel } from '@/domain/models/entry';
-import type { CategoryModel } from '@/domain/models';
+import type { AccountModel, CategoryModel } from '@/domain/models';
 import { formatCurrencyInput } from '@/lib/utils';
 import {
+  loadAccountsAction,
   loadCategoriesAction,
   loadEntryByIdFromCache,
   updateEntryAction,
@@ -38,7 +39,9 @@ export const EditEntryPage: React.FC<EditEntryPageProps> = ({
   const [entry, setEntry] = useState<EntryModel | null>(null);
   const [isLoadingEntry, setIsLoadingEntry] = useState(true);
   const [categories, setCategories] = useState<CategoryModel[]>([]);
+  const [accounts, setAccounts] = useState<AccountModel[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
+  const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
   const [generalError, setGeneralError] = useState<string>();
   const [isSubmitting, startSubmit] = useTransition();
 
@@ -65,6 +68,13 @@ export const EditEntryPage: React.FC<EditEntryPageProps> = ({
         console.error('Error loading categories:', error);
       })
       .finally(() => active && setIsLoadingCategories(false));
+    loadAccountsAction()
+      .then(result => active && setAccounts(result))
+      .catch(error => {
+        if (isRedirectError(error)) throw error;
+        console.error('Error loading accounts:', error);
+      })
+      .finally(() => active && setIsLoadingAccounts(false));
     return () => {
       active = false;
     };
@@ -81,13 +91,21 @@ export const EditEntryPage: React.FC<EditEntryPageProps> = ({
       dueDate,
       isPaid,
       isRecurring,
+      accountId,
     } = data;
 
     startSubmit(async () => {
       try {
         await updateEntryAction(
           entryId,
-          { description, amount, categoryId, issueDate, dueDate },
+          {
+            description,
+            amount,
+            categoryId,
+            issueDate,
+            dueDate,
+            accountId: accountId ?? null,
+          },
           listMonthFilter,
           isPaid,
           isRecurring,
@@ -140,7 +158,9 @@ export const EditEntryPage: React.FC<EditEntryPageProps> = ({
             <EntryForm
               mode='edit'
               categories={categories}
+              accounts={accounts}
               isLoadingCategories={isLoadingCategories}
+              isLoadingAccounts={isLoadingAccounts}
               isSubmitting={isSubmitting}
               generalError={generalError}
               initialValues={{
@@ -155,6 +175,7 @@ export const EditEntryPage: React.FC<EditEntryPageProps> = ({
                 issueDate: toFormDate(entry.issueDate),
                 isPaid: entry.isPaid,
                 isRecurring: Boolean(entry.recurrenceId),
+                accountId: entry.accountId ?? '',
               }}
               onSubmit={handleSubmit}
               onCancel={() => router.push(backHref)}
