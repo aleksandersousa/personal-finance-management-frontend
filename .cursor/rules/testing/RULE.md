@@ -67,8 +67,8 @@ Before proposing or implementing any test, you MUST:
      - Unit tests for domain models/usecases, pure helpers, utilities
      - Component tests for React components and pages
      - Integration tests for data/infra interactions
-     - E2e tests for complete user flows using Cypress
-   - Verify test file location follows folder structure (colocated `*.spec.ts(x)` / `*.test.ts(x)` or Cypress `cypress/e2e`)
+     - E2e tests for complete user flows using Playwright
+   - Verify test file location follows folder structure (colocated `*.spec.ts(x)` / `*.test.ts(x)` or Playwright `tests/e2e`)
    - Plan test structure using Arrange-Act-Assert
    - Identify what needs to be mocked or stubbed (HTTP calls, storage, router, server actions, context, etc.)
 
@@ -127,14 +127,14 @@ After analysis, validate:
    - Test Zod schemas with valid/invalid inputs
    - Assert on error messages, safe parsing, and integration with forms
 
-### E2E Tests (Cypress)
+### E2E Tests (Playwright)
 
 1. Target complete user journeys from `project-domain.md`:
    - Authentication flows
    - Entry creation/editing
    - Dashboard and analytics views
    - Category and forecast flows
-2. Use `cypress/e2e` with `*.cy.ts` files
+2. Use `tests/e2e` with `*.spec.ts` files and run them with `yarn test:e2e`
 3. Assert on UI state, navigation, and critical side effects
 
 ## Test Structure Requirements
@@ -142,7 +142,7 @@ After analysis, validate:
 ### File Naming
 
 - Unit/integration/component tests: `*.spec.ts`, `*.spec.tsx`, `*.test.ts`, or `*.test.tsx`
-- E2e tests (Cypress): `*.cy.ts`
+- E2e tests (Playwright): `tests/e2e/**/*.spec.ts`
 
 ### Test Organization
 
@@ -163,7 +163,7 @@ After analysis, validate:
 - Domain: pure unit tests, no React/Next.js, use test doubles
 - Data/Infra: integration-style tests where appropriate, mocking external boundaries
 - Presentation/App: component/page tests using React Testing Library
-- E2e: Cypress tests across the running application
+- E2e: Playwright tests across the running application
 
 ### Dependency Mocking
 

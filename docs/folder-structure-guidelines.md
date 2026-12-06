@@ -9,7 +9,7 @@ This document describes how the `frontend` project is organized and where to pla
   - `src/`: application source code
   - `public/`: static assets (images, icons, etc.)
   - `docs/`: architecture, testing, and folder structure guidelines
-  - `cypress/`: end-to-end test files and configuration
+  - `tests/e2e/`: Playwright end-to-end tests
 
 - **Key configs**
   - `package.json`: scripts, dependencies, and tooling
@@ -17,7 +17,7 @@ This document describes how the `frontend` project is organized and where to pla
   - `next.config.ts`: Next.js configuration
   - `tailwind.config.ts`: Tailwind CSS configuration
   - `jest.config.mjs`: Jest configuration
-  - `cypress.config.ts`: Cypress configuration
+  - `playwright.config.ts`: Playwright configuration
   - `biome.json`: Biome configuration
 
 ## `src` Structure Overview
@@ -161,14 +161,14 @@ This document describes how the `frontend` project is organized and where to pla
   - Place images, icons, fonts, and other static files here.
   - Reference them using `/` path (e.g., `/images/logo.png`).
 
-## `cypress`
+## `tests/e2e`
 
 - **Purpose**
 
-  - End-to-end tests and Cypress configuration.
+  - End-to-end tests run by Playwright.
 
 - **Guidelines**
-  - Use `*.cy.ts` for Cypress test files.
+  - Use `*.spec.ts` for Playwright test files.
   - Organize tests by feature or user flow.
   - Keep e2e tests focused on critical user journeys.
 

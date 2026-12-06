@@ -14,7 +14,7 @@ Sistema de Gerenciamento Financeiro Pessoal construído com Next.js 15, Clean Ar
 ### Desenvolvimento
 
 - **Jest + Testing Library** - Testes unitários
-- **Cypress** - Testes E2E
+- **Playwright** - Testes E2E
 - **ESLint + Prettier** - Linting e formatação
 - **Husky + lint-staged** - Git hooks
 
@@ -286,7 +286,7 @@ yarn test              # Testes unitários
 yarn test:watch        # Testes em modo watch
 yarn test:ci           # Testes para CI (com coverage)
 yarn test:e2e          # Testes E2E
-yarn test:e2e:open     # Abrir Cypress
+yarn test:e2e:ui       # Interface do Playwright
 
 # Docker
 docker-compose up      # Executar com Docker
@@ -340,7 +340,7 @@ yarn test:ci           # CI com coverage
 
 ```bash
 yarn test:e2e          # Executar testes E2E
-yarn test:e2e:open     # Interface do Cypress
+yarn test:e2e:ui       # Interface do Playwright
 ```
 
 ## 📦 CI/CD

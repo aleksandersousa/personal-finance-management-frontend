@@ -220,7 +220,7 @@ A Next.js-based frontend application for personal financial management that enab
 
 - Clean Architecture for maintainability
 - TypeScript for type safety
-- Comprehensive test coverage (Jest + Cypress)
+- Comprehensive test coverage (Jest + Playwright)
 - Responsive design for all screen sizes
 - Accessibility (WCAG compliance)
 - Performance optimization

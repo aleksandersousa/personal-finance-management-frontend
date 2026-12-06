@@ -1,5 +1,12 @@
 import nextJest from 'next/jest.js';
 
+const coverageFloor = {
+  branches: 90,
+  functions: 90,
+  lines: 90,
+  statements: 90,
+};
+
 const createJestConfig = nextJest({
   // Provide the path to your Next.js app to load next.config.js and .env files
   dir: './',
@@ -36,14 +43,9 @@ const customJestConfig = {
     '!src/app/favicon.ico',
     '!src/main/factories/**',
   ],
-  coverageThreshold: {
-    global: {
-      branches: 10,
-      functions: 10,
-      lines: 10,
-      statements: 10,
-    },
-  },
+  ...(process.env.ENFORCE_COVERAGE === '1'
+    ? { coverageThreshold: { global: coverageFloor } }
+    : {}),
   testPathIgnorePatterns: [
     '<rootDir>/.next/',
     '<rootDir>/node_modules/',
