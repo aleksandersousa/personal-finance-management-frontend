@@ -19,7 +19,11 @@ import {
   deleteEntryAction,
   toggleEntryPaidStatusAction,
 } from '@/presentation/actions';
-import { daysFromToday, formatShortDate } from '@/presentation/helpers/month';
+import {
+  daysFromToday,
+  formatShortDate,
+  isPendingRecurringIncome,
+} from '@/presentation/helpers/month';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -54,6 +58,7 @@ export const EntryListItem: React.FC<EntryListItemProps> = ({
   }, [entry.isPaid]);
 
   const isIncome = entry.entryType === 'INCOME';
+  const isPendingIncome = isPendingRecurringIncome(entry);
   const isCardPurchase = Boolean(entry.statementId);
   const days = daysFromToday(new Date(entry.dueDate).toISOString());
   const isOverdue = !isIncome && !isPaid && !isCardPurchase && days < 0;
@@ -156,6 +161,11 @@ export const EntryListItem: React.FC<EntryListItemProps> = ({
           >
             {entry.description}
           </span>
+          {isPendingIncome && (
+            <Badge variant='neutral' className='shrink-0'>
+              A receber
+            </Badge>
+          )}
           {entry.isFromPreviousMonth && (
             <Badge variant='warning' className='shrink-0'>
               Mês anterior
@@ -188,7 +198,7 @@ export const EntryListItem: React.FC<EntryListItemProps> = ({
           >
             {isCardPurchase
               ? formatShortDate(new Date(entry.issueDate).toISOString())
-              : `${isOverdue ? 'Venceu ' : ''}${formatShortDate(new Date(entry.dueDate).toISOString())}`}
+              : `${isOverdue ? 'Venceu ' : isPendingIncome ? 'Recebe ' : ''}${formatShortDate(new Date(entry.dueDate).toISOString())}`}
           </span>
           {entry.recurrenceId && (
             <ArrowsClockwiseIcon
@@ -206,7 +216,9 @@ export const EntryListItem: React.FC<EntryListItemProps> = ({
         className={cn(
           'text-sm font-semibold',
           isIncome
-            ? 'text-success'
+            ? isPendingIncome
+              ? 'text-muted-foreground'
+              : 'text-success'
             : isPaid
               ? 'text-muted-foreground'
               : 'text-foreground'

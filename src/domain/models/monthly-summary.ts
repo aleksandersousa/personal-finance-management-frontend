@@ -41,6 +41,7 @@ export interface MonthlySummaryModel {
 
 export interface MonthlySummaryDataModel {
   totalIncome: number; // em centavos
+  totalPendingIncome: number; // em centavos
   totalExpenses: number; // em centavos (paid expenses only)
   totalPaidExpenses: number; // em centavos
   totalUnpaidExpenses: number; // em centavos

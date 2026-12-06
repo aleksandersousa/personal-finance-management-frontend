@@ -47,3 +47,12 @@ export const formatShortDate = (value: Date | string) =>
 
 export const atLocalNoon = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0, 0);
+
+export const isPendingRecurringIncome = (entry: {
+  entryType?: string;
+  recurrenceId?: string | null;
+  dueDate: Date | string;
+}) =>
+  entry.entryType === 'INCOME' &&
+  Boolean(entry.recurrenceId) &&
+  daysFromToday(entry.dueDate) > 0;

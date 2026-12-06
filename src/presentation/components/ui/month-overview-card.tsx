@@ -12,6 +12,7 @@ export interface MonthOverviewCardProps {
   overdueAmount: number;
   overdueCount: number;
   income: number;
+  pendingIncome?: number;
   balance: number;
   cash: number;
   forecast?: { finalBalance: number; months: number } | null;
@@ -38,7 +39,8 @@ const Stat: React.FC<{
   cents: number;
   tone?: 'auto' | 'neutral';
   hint?: string;
-}> = ({ label, cents, tone = 'neutral', hint }) => (
+  pendingCents?: number;
+}> = ({ label, cents, tone = 'neutral', hint, pendingCents = 0 }) => (
   <div className='min-w-0 rounded-2xl bg-surface-muted/70 px-4 py-3'>
     <p className='text-xs font-medium text-muted-foreground'>{label}</p>
     <Money
@@ -48,6 +50,12 @@ const Stat: React.FC<{
         tone === 'auto' && cents < 0 ? 'text-danger' : 'text-foreground'
       )}
     />
+    {pendingCents > 0 && (
+      <p className='mt-0.5 text-xs text-subtle-foreground'>
+        A receber{' '}
+        <Money cents={pendingCents} className='font-medium text-foreground' />
+      </p>
+    )}
     {hint && <p className='mt-0.5 text-xs text-subtle-foreground'>{hint}</p>}
   </div>
 );
@@ -59,6 +67,7 @@ export const MonthOverviewCard: React.FC<MonthOverviewCardProps> = ({
   overdueAmount,
   overdueCount,
   income,
+  pendingIncome = 0,
   balance,
   cash,
   forecast,
@@ -138,7 +147,11 @@ export const MonthOverviewCard: React.FC<MonthOverviewCardProps> = ({
         </div>
 
         <div className='grid grid-cols-2 content-start gap-3 border-t border-border pt-6 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0'>
-          <Stat label='Receitas do mês' cents={income} />
+          <Stat
+            label='Receitas do mês'
+            cents={income}
+            pendingCents={pendingIncome}
+          />
           <Stat label='Saldo do mês' cents={balance} tone='auto' />
           <Stat label='Em caixa' cents={cash} tone='auto' />
           {forecast ? (
