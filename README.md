@@ -297,7 +297,7 @@ docker build -t frontend .  # Build da imagem
 
 ### Pré-requisitos
 
-- Node.js 18+
+- Node.js 26+
 - Yarn
 
 ### Instalação
