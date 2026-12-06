@@ -39,5 +39,5 @@
     "jest.d.ts",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "cypress", "cypress.config.ts", "tests/e2e"]
+  "exclude": ["node_modules", "playwright.config.ts", "tests/e2e"]
 }

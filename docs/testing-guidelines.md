@@ -32,27 +32,27 @@ This document describes how to structure and write tests for the frontend, align
 
 - **End-to-end (e2e) tests**
   - Target: complete user flows across multiple pages
-  - Use Cypress to interact with the running application
+  - Use Playwright to interact with the running application
   - Test critical user journeys from start to finish
 
 ## Folder Structure
 
 - **General structure**
 
-  - `cypress/` for e2e tests
+  - `tests/e2e/` for Playwright e2e tests
   - `src/**/__tests__` or `*.spec.ts`/`*.test.ts` colocated with implementation for unit/component tests
 
 - **Recommendations**
   - For domain and utilities: colocate tests near the code (`*.spec.ts`)
   - For components: colocate tests or use `__tests__` folders
-  - For e2e flows: use `cypress/e2e` with dedicated test suites
+  - For e2e flows: use `tests/e2e` with `*.spec.ts` files
 
 ## Naming and Conventions
 
 - **File naming**
 
   - Test files must end with `.spec.ts`, `.spec.tsx`, `.test.ts`, or `.test.tsx`
-  - E2e test files use `.cy.ts` extension
+  - E2e test files live in `tests/e2e` and use `.spec.ts`
 
 - **Test naming**
 
@@ -167,8 +167,8 @@ This document describes how to structure and write tests for the frontend, align
   - `yarn test`: run unit/component tests
   - `yarn test:watch`: run tests in watch mode
   - `yarn test:ci`: run tests with coverage in CI mode
-  - `yarn test:e2e`: run Cypress e2e tests
-  - `yarn test:e2e:open`: open Cypress test runner
+  - `yarn test:e2e`: run Playwright e2e tests
+  - `yarn test:e2e:ui`: open the Playwright UI
 
 - **CI**
   - `yarn test:ci` should be used in continuous integration to run the full test suite and coverage
