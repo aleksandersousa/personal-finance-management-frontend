@@ -270,23 +270,23 @@ export * from './refresh-token';
 
 ```bash
 # Desenvolvimento
-yarn dev                # Servidor de desenvolvimento
-yarn build             # Build de produção
-yarn start             # Servidor de produção
+pnpm dev                # Servidor de desenvolvimento
+pnpm build             # Build de produção
+pnpm start             # Servidor de produção
 
 # Qualidade de código
-yarn lint              # Executar ESLint
-yarn lint:fix          # Corrigir problemas do ESLint
-yarn format            # Formatar código com Prettier
-yarn format:check      # Verificar formatação
-yarn type-check        # Verificar tipos TypeScript
+pnpm lint              # Executar ESLint
+pnpm lint:fix          # Corrigir problemas do ESLint
+pnpm format            # Formatar código com Prettier
+pnpm format:check      # Verificar formatação
+pnpm type-check        # Verificar tipos TypeScript
 
 # Testes
-yarn test              # Testes unitários
-yarn test:watch        # Testes em modo watch
-yarn test:ci           # Testes para CI (com coverage)
-yarn test:e2e          # Testes E2E
-yarn test:e2e:ui       # Interface do Playwright
+pnpm test              # Testes unitários
+pnpm test:watch        # Testes em modo watch
+pnpm test:ci           # Testes para CI (com coverage)
+pnpm test:e2e          # Testes E2E
+pnpm test:e2e:ui       # Interface do Playwright
 
 # Docker
 docker-compose up      # Executar com Docker
@@ -304,13 +304,13 @@ docker build -t frontend .  # Build da imagem
 
 ```bash
 # Instalar dependências
-yarn install
+pnpm install
 
 # Copiar arquivo de ambiente
 cp .env.example .env.local
 
 # Executar em desenvolvimento
-yarn dev
+pnpm dev
 ```
 
 O projeto estará disponível em [http://localhost:3000](http://localhost:3000)
@@ -331,16 +331,16 @@ docker run -p 3000:3000 personal-finance-frontend
 ### Unitários
 
 ```bash
-yarn test              # Executar todos os testes
-yarn test:watch        # Modo watch
-yarn test:ci           # CI com coverage
+pnpm test              # Executar todos os testes
+pnpm test:watch        # Modo watch
+pnpm test:ci           # CI com coverage
 ```
 
 ### E2E
 
 ```bash
-yarn test:e2e          # Executar testes E2E
-yarn test:e2e:ui       # Interface do Playwright
+pnpm test:e2e          # Executar testes E2E
+pnpm test:e2e:ui       # Interface do Playwright
 ```
 
 ## 📦 CI/CD
