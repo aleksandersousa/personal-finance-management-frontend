@@ -74,6 +74,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         overdueAmount={overdue.reduce((acc, bill) => acc + bill.amount, 0)}
         overdueCount={overdue.length}
         income={summary.summary.totalIncome}
+        pendingIncome={summary.summary.totalPendingIncome ?? 0}
         balance={summary.summary.balance}
         cash={summary.accumulated.realBalance}
         forecast={
