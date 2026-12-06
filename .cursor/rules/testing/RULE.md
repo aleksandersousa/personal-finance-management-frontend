@@ -134,7 +134,7 @@ After analysis, validate:
    - Entry creation/editing
    - Dashboard and analytics views
    - Category and forecast flows
-2. Use `tests/e2e` with `*.spec.ts` files and run them with `yarn test:e2e`
+2. Use `tests/e2e` with `*.spec.ts` files and run them with `pnpm test:e2e`
 3. Assert on UI state, navigation, and critical side effects
 
 ## Test Structure Requirements

@@ -59,10 +59,10 @@ A estratégia de testes é do agente `qa`, não de quem implementa. Dispare esse
 
 ## Testes
 
-- Unidade: `yarn test`. Arquivos em `tests/**/*.spec.*`, fora de `tests/e2e/`.
-- Cobertura alvo: 90% de statements, branches, functions e lines. O Jest só falha nesse piso com `ENFORCE_COVERAGE=1`. Sem essa variável, `yarn test:ci` é o bypass e uma saída 0 não prova 90%. Não baixe o piso. Não ligue `ENFORCE_COVERAGE` enquanto a suíte global estiver abaixo de 90%.
-- Todo fluxo de usuário novo ou alterado tem teste e2e em Playwright, em `tests/e2e/**/*.spec.ts`. Siga a skill `playwright-e2e`. Comando: `yarn test:e2e`. A aplicação de desenvolvimento sobe em `http://localhost:3001`.
-- Antes do PR: `yarn test --coverage`, `yarn type-check` e os testes Playwright dos fluxos tocados.
+- Unidade: `pnpm test`. Arquivos em `tests/**/*.spec.*`, fora de `tests/e2e/`.
+- Cobertura alvo: 90% de statements, branches, functions e lines. O Jest só falha nesse piso com `ENFORCE_COVERAGE=1`. Sem essa variável, `pnpm test:ci` é o bypass e uma saída 0 não prova 90%. Não baixe o piso. Não ligue `ENFORCE_COVERAGE` enquanto a suíte global estiver abaixo de 90%.
+- Todo fluxo de usuário novo ou alterado tem teste e2e em Playwright, em `tests/e2e/**/*.spec.ts`. Siga a skill `playwright-e2e`. Comando: `pnpm test:e2e`. A aplicação de desenvolvimento sobe em `http://localhost:3001`.
+- Antes do PR: `pnpm test --coverage`, `pnpm type-check` e os testes Playwright dos fluxos tocados.
 - Texto de produto visível ao usuário fica em pt-BR.
 
 ## Code review

@@ -168,14 +168,14 @@ While changing this repository, follow every guideline that applies here: this d
 
 - **Available scripts** (from `package.json`)
 
-  - `yarn test`: run unit/component tests
-  - `yarn test:watch`: run tests in watch mode
-  - `yarn test:ci`: run tests with coverage in CI mode
-  - `yarn test:e2e`: run Playwright e2e tests
-  - `yarn test:e2e:ui`: open the Playwright UI
+  - `pnpm test`: run unit/component tests
+  - `pnpm test:watch`: run tests in watch mode
+  - `pnpm test:ci`: run tests with coverage in CI mode
+  - `pnpm test:e2e`: run Playwright e2e tests
+  - `pnpm test:e2e:ui`: open the Playwright UI
 
 - **CI**
-  - `yarn test:ci` should be used in continuous integration to run the full test suite and coverage
+  - `pnpm test:ci` should be used in continuous integration to run the full test suite and coverage
 
 ## Coverage Goals
 

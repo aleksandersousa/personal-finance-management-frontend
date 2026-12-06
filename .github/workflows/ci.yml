@@ -14,29 +14,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.26.0
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 26
-          cache: 'yarn'
+          cache: 'pnpm'
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       # - name: Lint
-      #   run: yarn lint
+      #   run: pnpm lint
 
       - name: Format check
-        run: yarn format:check
+        run: pnpm format:check
 
       - name: Type Check
-        run: yarn type-check
+        run: pnpm type-check
 
       - name: Test
-        run: yarn test:ci
+        run: pnpm test:ci
 
       - name: Build
-        run: yarn build
+        run: pnpm build
         env:
           NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL }}
 
@@ -46,15 +50,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.26.0
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 26
-          cache: 'yarn'
+          cache: 'pnpm'
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Run security audit
-        run: yarn audit --level high
+        run: pnpm audit --audit-level high
         continue-on-error: true
