@@ -92,6 +92,7 @@ export const EditEntryPage: React.FC<EditEntryPageProps> = ({
       isPaid,
       isRecurring,
       accountId,
+      installmentCount,
     } = data;
 
     startSubmit(async () => {
@@ -105,6 +106,7 @@ export const EditEntryPage: React.FC<EditEntryPageProps> = ({
             issueDate,
             dueDate,
             accountId: accountId ?? null,
+            installmentCount,
           },
           listMonthFilter,
           isPaid,
@@ -176,6 +178,7 @@ export const EditEntryPage: React.FC<EditEntryPageProps> = ({
                 isPaid: entry.isPaid,
                 isRecurring: Boolean(entry.recurrenceId),
                 accountId: entry.accountId ?? '',
+                installmentCount: entry.installmentCount ?? 1,
               }}
               onSubmit={handleSubmit}
               onCancel={() => router.push(backHref)}

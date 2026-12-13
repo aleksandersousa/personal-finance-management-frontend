@@ -38,6 +38,7 @@ export async function updateEntryAction(
       recurrenceType:
         isRecurring && !existingRecurrenceId ? ('MONTHLY' as const) : undefined,
       accountId: data.accountId || null,
+      installmentCount: data.installmentCount,
     };
 
     const updateEntry = makeRemoteUpdateEntry();

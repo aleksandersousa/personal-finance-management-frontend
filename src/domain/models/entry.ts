@@ -14,6 +14,9 @@ export interface EntryModel {
   accountId?: string | null;
   accountName?: string | null;
   isFromPreviousMonth?: boolean;
+  installmentGroupId?: string | null;
+  installmentNumber?: number | null;
+  installmentCount?: number | null;
   createdAt: Date;
   updatedAt: Date;
 }

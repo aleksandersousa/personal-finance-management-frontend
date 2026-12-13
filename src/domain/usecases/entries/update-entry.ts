@@ -14,4 +14,5 @@ export interface UpdateEntryParams {
   recurrenceId?: string | null;
   recurrenceType?: 'MONTHLY';
   accountId?: string | null;
+  installmentCount?: number;
 }

@@ -20,6 +20,9 @@ export class RemoteUpdateEntry implements UpdateEntry {
         recurrenceId: params.recurrenceId,
         recurrenceType: params.recurrenceType,
         accountId: params.accountId,
+        ...(params.installmentCount && params.installmentCount > 1
+          ? { installmentCount: params.installmentCount }
+          : {}),
       }
     );
 
@@ -38,6 +41,9 @@ export class RemoteUpdateEntry implements UpdateEntry {
       statementId: httpResponse.statementId ?? null,
       accountId: httpResponse.accountId ?? null,
       accountName: httpResponse.accountName ?? null,
+      installmentGroupId: httpResponse.installmentGroupId ?? null,
+      installmentNumber: httpResponse.installmentNumber ?? null,
+      installmentCount: httpResponse.installmentCount ?? null,
       createdAt: new Date(httpResponse.createdAt),
       updatedAt: new Date(httpResponse.updatedAt),
     };

@@ -13,4 +13,5 @@ export type AddEntryParams = {
   recurrenceId?: string | null;
   recurrenceType?: 'MONTHLY';
   accountId?: string | null;
+  installmentCount?: number;
 };
