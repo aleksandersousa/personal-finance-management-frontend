@@ -9,7 +9,7 @@ export class RemoteAddEntry implements AddEntry {
   ) {}
 
   async add(params: AddEntryParams): Promise<EntryModel> {
-    const requestParams = {
+    const requestParams: Record<string, unknown> = {
       description: params.description,
       amount: params.amount,
       issueDate: params.issueDate.toISOString(),
@@ -19,6 +19,9 @@ export class RemoteAddEntry implements AddEntry {
       recurrenceType: params.recurrenceType,
       accountId: params.accountId,
     };
+    if (params.installmentCount && params.installmentCount > 1) {
+      requestParams.installmentCount = params.installmentCount;
+    }
     const response = await this.httpClient.post<EntryModel>(
       this.url,
       requestParams
@@ -39,6 +42,9 @@ export class RemoteAddEntry implements AddEntry {
       statementId: response.statementId ?? null,
       accountId: response.accountId ?? null,
       accountName: response.accountName ?? null,
+      installmentGroupId: response.installmentGroupId ?? null,
+      installmentNumber: response.installmentNumber ?? null,
+      installmentCount: response.installmentCount ?? null,
       createdAt: new Date(response.createdAt),
       updatedAt: new Date(response.updatedAt),
     };

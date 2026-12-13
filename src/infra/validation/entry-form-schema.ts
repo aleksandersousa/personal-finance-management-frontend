@@ -24,6 +24,15 @@ export const entryFormSchema = z
       val => (val === null || val === '' || val === 'none' ? undefined : val),
       z.string().optional()
     ),
+    installmentCount: z.preprocess(val => {
+      if (val === null || val === '' || val === undefined) return undefined;
+      return typeof val === 'string' ? Number(val) : val;
+    }, z
+      .number()
+      .int()
+      .min(1, 'Parcelas deve ser no mínimo 1')
+      .max(36, 'Parcelas deve ser no máximo 36')
+      .optional()),
   })
   .refine(
     data => {
@@ -36,6 +45,16 @@ export const entryFormSchema = z
     {
       message: 'Data de vencimento não pode ser anterior à data de emissão',
       path: ['dueDate'],
+    }
+  )
+  .refine(
+    data =>
+      !data.installmentCount ||
+      data.installmentCount === 1 ||
+      Boolean(data.accountId),
+    {
+      message: 'Parcelas só podem ser usadas com um cartão de crédito',
+      path: ['installmentCount'],
     }
   );
 

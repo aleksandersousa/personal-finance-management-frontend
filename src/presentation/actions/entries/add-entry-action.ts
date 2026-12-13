@@ -39,6 +39,7 @@ export async function addEntryAction(
       dueDate: data.dueDate,
       recurrenceType: data.isRecurring ? ('MONTHLY' as const) : undefined,
       accountId: data.accountId || undefined,
+      installmentCount: data.installmentCount,
     };
 
     const addEntry = makeRemoteAddEntry();

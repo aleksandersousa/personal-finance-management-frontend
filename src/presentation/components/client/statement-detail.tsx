@@ -10,6 +10,7 @@ import {
   CreditCardIcon,
 } from '@phosphor-icons/react';
 import type { StatementModel } from '@/domain/models';
+import { formatInstallmentLabel } from '@/domain/format-installment-label';
 import { toggleStatementPaymentStatusAction } from '@/presentation/actions';
 import { describeDue, getBillStatus } from '@/presentation/helpers/bills';
 import { formatShortDate, toCalendarDate } from '@/presentation/helpers/month';
@@ -139,36 +140,51 @@ export const StatementDetail: React.FC<{ statement: StatementModel }> = ({
             />
           ) : (
             <ul>
-              {statement.entries.map(entry => (
-                <li key={entry.id}>
-                  <Link
-                    href={`/entries/${entry.id}/edit`}
-                    className='flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-surface-muted/70'
-                  >
-                    <span
-                      aria-hidden='true'
-                      className='size-2.5 shrink-0 rounded-full'
-                      style={{
-                        backgroundColor:
-                          entry.categoryColor ?? 'var(--color-category-8)',
-                      }}
-                    />
-                    <div className='min-w-0 flex-1'>
-                      <p className='truncate text-sm font-medium text-foreground'>
-                        {entry.description}
-                      </p>
-                      <p className='mt-0.5 text-xs text-muted-foreground'>
-                        {entry.categoryName ?? 'Sem categoria'} ·{' '}
-                        {formatShortDate(entry.issueDate)}
-                      </p>
-                    </div>
-                    <Money
-                      cents={entry.amount}
-                      className='text-sm font-semibold'
-                    />
-                  </Link>
-                </li>
-              ))}
+              {statement.entries.map(entry => {
+                const installmentLabel = formatInstallmentLabel(
+                  entry.installmentNumber,
+                  entry.installmentCount
+                );
+                return (
+                  <li key={entry.id}>
+                    <Link
+                      href={`/entries/${entry.id}/edit`}
+                      className='flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-surface-muted/70'
+                    >
+                      <span
+                        aria-hidden='true'
+                        className='size-2.5 shrink-0 rounded-full'
+                        style={{
+                          backgroundColor:
+                            entry.categoryColor ?? 'var(--color-category-8)',
+                        }}
+                      />
+                      <div className='min-w-0 flex-1'>
+                        <p className='flex items-center gap-2 truncate text-sm font-medium text-foreground'>
+                          <span className='truncate'>
+                            {entry.description}
+                            {installmentLabel ? ` · ${installmentLabel}` : ''}
+                          </span>
+                          <Badge
+                            variant={isPaid ? 'success' : 'warning'}
+                            className='shrink-0'
+                          >
+                            {isPaid ? 'Paga' : 'Em aberto'}
+                          </Badge>
+                        </p>
+                        <p className='mt-0.5 text-xs text-muted-foreground'>
+                          {entry.categoryName ?? 'Sem categoria'} ·{' '}
+                          {formatShortDate(entry.issueDate)}
+                        </p>
+                      </div>
+                      <Money
+                        cents={entry.amount}
+                        className='text-sm font-semibold'
+                      />
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </CardContent>

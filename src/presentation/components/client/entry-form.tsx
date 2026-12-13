@@ -17,6 +17,7 @@ import {
 import type { AccountModel, CategoryModel } from '@/domain/models';
 import type { EntryFormData } from '@/infra/validation';
 import { calculateCreditCardCycle } from '@/domain/credit-card-cycle';
+import { formatInstallmentPreview } from '@/domain/installment-amounts';
 import { makeEntryFormValidator } from '@/main/factories/validation';
 import { cn, formatCurrencyInput, parseCurrencyInput } from '@/lib/utils';
 import { atLocalNoon } from '@/presentation/helpers/month';
@@ -42,6 +43,7 @@ export interface EntryFormValues {
   isPaid: boolean;
   isRecurring: boolean;
   accountId?: string;
+  installmentCount?: number;
 }
 
 export type EntryFormSubmitData = EntryFormData & {
@@ -116,6 +118,7 @@ export const EntryForm: React.FC<EntryFormProps> = ({
     isPaid: initialValues?.isPaid ?? false,
     isRecurring: initialValues?.isRecurring ?? false,
     accountId: initialValues?.accountId ?? '',
+    installmentCount: initialValues?.installmentCount ?? 1,
   }));
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [showMore, setShowMore] = useState(
@@ -168,6 +171,7 @@ export const EntryForm: React.FC<EntryFormProps> = ({
         categoryId: current && current.type === type ? prev.categoryId : '',
         isPaid: type === 'EXPENSE' ? prev.isPaid : false,
         accountId: type === 'EXPENSE' ? prev.accountId : '',
+        installmentCount: type === 'EXPENSE' ? prev.installmentCount : 1,
       };
     });
   };
@@ -179,6 +183,7 @@ export const EntryForm: React.FC<EntryFormProps> = ({
       accountId: nextId,
       isPaid: nextId ? false : prev.isPaid,
       isRecurring: nextId ? false : prev.isRecurring,
+      installmentCount: nextId ? prev.installmentCount : 1,
       issueDate: nextId
         ? (prev.issueDate ?? prev.dueDate ?? today())
         : prev.issueDate,
@@ -215,6 +220,7 @@ export const EntryForm: React.FC<EntryFormProps> = ({
       issueDate,
       dueDate,
       accountId: isCard ? values.accountId : undefined,
+      installmentCount: isCard ? values.installmentCount : undefined,
     });
 
     if (!result.success) {
@@ -243,6 +249,18 @@ export const EntryForm: React.FC<EntryFormProps> = ({
     ? !isToday && !isYesterday
     : !isToday && !isTomorrow;
   const typeLabel = isExpense ? 'despesa' : 'receita';
+  const installmentCount = values.installmentCount ?? 1;
+  const lockInstallmentFields =
+    mode === 'edit' &&
+    values.isPaid &&
+    (initialValues?.installmentCount ?? 1) > 1;
+  const installmentPreview =
+    isCard && installmentCount > 1 && parseCurrencyInput(values.amount) > 0
+      ? formatInstallmentPreview(
+          Math.round(parseCurrencyInput(values.amount) * 100),
+          installmentCount
+        )
+      : null;
   const setMainDate = (date: Date) => {
     if (isCard) update('issueDate', date);
     else update('dueDate', date);
@@ -308,7 +326,7 @@ export const EntryForm: React.FC<EntryFormProps> = ({
               autoComplete='off'
               placeholder='0,00'
               value={values.amount}
-              disabled={isSubmitting}
+              disabled={isSubmitting || lockInstallmentFields}
               aria-invalid={errors.amount?.length ? true : undefined}
               aria-describedby={
                 errors.amount?.length ? 'entry-amount-error' : undefined
@@ -439,6 +457,34 @@ export const EntryForm: React.FC<EntryFormProps> = ({
                 </Link>{' '}
                 para lançar compras na fatura.
               </p>
+            )}
+            {isCard && (
+              <div className='mt-4 space-y-1.5'>
+                <Input
+                  id='entry-installments'
+                  label='Parcelas'
+                  type='number'
+                  min={1}
+                  max={36}
+                  inputMode='numeric'
+                  value={String(installmentCount)}
+                  disabled={isSubmitting || lockInstallmentFields}
+                  error={errors.installmentCount?.[0]}
+                  helperText={
+                    lockInstallmentFields
+                      ? 'Não é possível alterar o parcelamento depois que uma fatura foi paga'
+                      : (installmentPreview ?? 'à vista')
+                  }
+                  onChange={e => {
+                    const next = Number(e.target.value);
+                    update(
+                      'installmentCount',
+                      Number.isInteger(next) && next > 0 ? next : 1
+                    );
+                  }}
+                  className='min-h-11'
+                />
+              </div>
             )}
           </div>
         )}

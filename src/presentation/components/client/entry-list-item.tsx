@@ -14,6 +14,7 @@ import {
   TrashIcon,
 } from '@phosphor-icons/react';
 import type { EntryModel } from '@/domain/models';
+import { formatInstallmentLabel } from '@/domain/format-installment-label';
 import { cn, formatCurrency } from '@/lib/utils';
 import {
   deleteEntryAction,
@@ -60,6 +61,10 @@ export const EntryListItem: React.FC<EntryListItemProps> = ({
   const isIncome = entry.entryType === 'INCOME';
   const isPendingIncome = isPendingRecurringIncome(entry);
   const isCardPurchase = Boolean(entry.statementId);
+  const installmentLabel = formatInstallmentLabel(
+    entry.installmentNumber,
+    entry.installmentCount
+  );
   const days = daysFromToday(new Date(entry.dueDate).toISOString());
   const isOverdue = !isIncome && !isPaid && !isCardPurchase && days < 0;
 
@@ -160,7 +165,16 @@ export const EntryListItem: React.FC<EntryListItemProps> = ({
             )}
           >
             {entry.description}
+            {installmentLabel ? ` · ${installmentLabel}` : ''}
           </span>
+          {isCardPurchase && (
+            <Badge
+              variant={isPaid ? 'success' : 'warning'}
+              className='shrink-0'
+            >
+              {isPaid ? 'Paga' : 'Em aberto'}
+            </Badge>
+          )}
           {isPendingIncome && (
             <Badge variant='neutral' className='shrink-0'>
               A receber
