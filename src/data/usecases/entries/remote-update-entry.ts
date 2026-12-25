@@ -20,7 +20,7 @@ export class RemoteUpdateEntry implements UpdateEntry {
         recurrenceId: params.recurrenceId,
         recurrenceType: params.recurrenceType,
         accountId: params.accountId,
-        ...(params.installmentCount && params.installmentCount > 1
+        ...(typeof params.installmentCount === 'number'
           ? { installmentCount: params.installmentCount }
           : {}),
       }
