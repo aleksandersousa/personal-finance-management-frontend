@@ -12,7 +12,9 @@ export const entryFormSchema = z
       .max(999999.99, 'Valor muito alto'),
     categoryId: z.preprocess(
       val => (val === null || val === '' ? undefined : val),
-      z.string().min(1, 'Categoria é obrigatória')
+      z
+        .string({ message: 'Categoria é obrigatória' })
+        .min(1, 'Categoria é obrigatória')
     ),
     issueDate: z.date({
       message: 'Data de emissão inválida',
