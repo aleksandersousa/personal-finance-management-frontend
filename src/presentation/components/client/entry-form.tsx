@@ -436,7 +436,7 @@ export const EntryForm: React.FC<EntryFormProps> = ({
                     ? undefined
                     : isCard
                       ? `Fecha dia ${selectedAccount!.closingDay} · vence dia ${selectedAccount!.dueDay}`
-                      : 'Opcional. A compra entra na fatura do cartão.'
+                      : 'Opcional. Compras no dia do fechamento entram na próxima fatura.'
                 }
                 options={[
                   { value: NONE_ACCOUNT, label: 'Nenhum' },

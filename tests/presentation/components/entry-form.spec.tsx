@@ -128,6 +128,91 @@ describe('EntryForm installments', () => {
     );
   });
 
+  it('submits installmentCount 1 when the user reduces the parcelas', async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    render(
+      <EntryForm
+        mode='edit'
+        categories={[category]}
+        accounts={[account]}
+        initialValues={{
+          accountId: account.id,
+          amount: '33,33',
+          description: 'Notebook',
+          categoryId: category.id,
+          installmentCount: 3,
+        }}
+        onSubmit={onSubmit}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText('Parcelas'), {
+      target: { value: '1' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ installmentCount: 1 }),
+      expect.anything()
+    );
+  });
+
+  it('shows the missing category in Portuguese and does not submit', async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    render(
+      <EntryForm
+        mode='create'
+        categories={[category]}
+        accounts={[account]}
+        initialValues={{
+          accountId: account.id,
+          amount: '100,00',
+          description: 'Notebook',
+        }}
+        onSubmit={onSubmit}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Adicionar compra' }));
+
+    expect(screen.getByText('Categoria é obrigatória')).toBeInTheDocument();
+    expect(screen.queryByText(/Invalid input/)).not.toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('previews the next invoice for a purchase on the closing day', () => {
+    render(
+      <EntryForm
+        mode='create'
+        categories={[category]}
+        accounts={[account]}
+        initialValues={{
+          accountId: account.id,
+          issueDate: new Date(2026, 2, 3),
+        }}
+        onSubmit={jest.fn()}
+      />
+    );
+
+    expect(screen.getByText(/Vence em 10 de abril/)).toBeInTheDocument();
+  });
+
+  it('states that closing-day purchases go to the next invoice', () => {
+    render(
+      <EntryForm
+        mode='create'
+        categories={[category]}
+        accounts={[account]}
+        onSubmit={jest.fn()}
+      />
+    );
+
+    expect(screen.getByText(/próxima fatura/)).toBeInTheDocument();
+    expect(screen.queryByText(/nessa fatura/)).not.toBeInTheDocument();
+  });
+
   it('locks amount and parcelas when a fatura was paid', () => {
     render(
       <EntryForm
