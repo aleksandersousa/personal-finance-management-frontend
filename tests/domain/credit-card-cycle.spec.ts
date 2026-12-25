@@ -14,13 +14,43 @@ describe('calculateCreditCardCycle', () => {
     expect(cycle.periodStart).toEqual(atLocalNoon(2026, 1, 4));
   });
 
-  it('keeps the same cycle when the purchase is on the closing day', () => {
+  it('moves a purchase on the closing day into the next cycle', () => {
     const purchaseDate = new Date(2026, 2, 3, 9, 0, 0);
 
     const cycle = calculateCreditCardCycle(purchaseDate, 3, 10);
 
-    expect(cycle.periodEnd).toEqual(atLocalNoon(2026, 2, 3));
+    expect(cycle.periodStart).toEqual(atLocalNoon(2026, 2, 4));
+    expect(cycle.periodEnd).toEqual(atLocalNoon(2026, 3, 3));
+    expect(cycle.dueDate).toEqual(atLocalNoon(2026, 3, 10));
+  });
+
+  it('moves a December closing-day purchase into the next year', () => {
+    const cycle = calculateCreditCardCycle(new Date(2026, 11, 3), 3, 10);
+
+    expect(cycle.periodEnd).toEqual(atLocalNoon(2027, 0, 3));
+    expect(cycle.dueDate).toEqual(atLocalNoon(2027, 0, 10));
+  });
+
+  it('moves a February closing-day purchase to the March statement', () => {
+    const cycle = calculateCreditCardCycle(new Date(2026, 1, 28), 28, 10);
+
+    expect(cycle.periodStart).toEqual(atLocalNoon(2026, 2, 1));
+    expect(cycle.periodEnd).toEqual(atLocalNoon(2026, 2, 28));
+    expect(cycle.dueDate).toEqual(atLocalNoon(2026, 3, 10));
+  });
+
+  it('keeps the day before the closing day in the current cycle', () => {
+    const cycle = calculateCreditCardCycle(new Date(2026, 1, 27), 28, 10);
+
+    expect(cycle.periodEnd).toEqual(atLocalNoon(2026, 1, 28));
     expect(cycle.dueDate).toEqual(atLocalNoon(2026, 2, 10));
+  });
+
+  it('moves the due date two months ahead when due day equals closing day', () => {
+    const cycle = calculateCreditCardCycle(new Date(2026, 2, 3), 3, 3);
+
+    expect(cycle.periodEnd).toEqual(atLocalNoon(2026, 3, 3));
+    expect(cycle.dueDate).toEqual(atLocalNoon(2026, 4, 3));
   });
 
   it('moves a purchase after closing into the next cycle', () => {
