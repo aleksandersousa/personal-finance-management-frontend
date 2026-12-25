@@ -237,7 +237,7 @@ export const CreditCardsCard: React.FC<{ accounts: AccountModel[] }> = ({
               {editing ? 'Editar cartão' : 'Novo cartão'}
             </DialogTitle>
             <DialogDescription>
-              Compras no dia do fechamento entram nessa fatura.
+              Compras no dia do fechamento entram na próxima fatura.
             </DialogDescription>
           </DialogHeader>
           <div className='space-y-4'>
