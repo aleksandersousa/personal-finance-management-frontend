@@ -213,6 +213,118 @@ describe('EntryForm installments', () => {
     expect(screen.queryByText(/nessa fatura/)).not.toBeInTheDocument();
   });
 
+  it('lets the user clear the parcelas field before typing a new value', () => {
+    render(
+      <EntryForm
+        mode='edit'
+        categories={[category]}
+        accounts={[account]}
+        initialValues={{
+          accountId: account.id,
+          amount: '33,33',
+          description: 'Notebook',
+          categoryId: category.id,
+          installmentCount: 1,
+        }}
+        onSubmit={jest.fn()}
+      />
+    );
+
+    const input = screen.getByLabelText('Parcelas') as HTMLInputElement;
+
+    fireEvent.change(input, { target: { value: '' } });
+    expect(input.value).toBe('');
+
+    fireEvent.change(input, { target: { value: '2' } });
+    expect(input.value).toBe('2');
+  });
+
+  it('submits 1 when the parcelas field is left empty', async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    render(
+      <EntryForm
+        mode='create'
+        categories={[category]}
+        accounts={[account]}
+        initialValues={{
+          accountId: account.id,
+          amount: '100,00',
+          description: 'Notebook',
+          categoryId: category.id,
+        }}
+        onSubmit={onSubmit}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText('Parcelas'), {
+      target: { value: '' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Adicionar compra' }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ installmentCount: 1 }),
+      expect.anything()
+    );
+  });
+
+  it('keeps the existing range message for 37', async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    render(
+      <EntryForm
+        mode='create'
+        categories={[category]}
+        accounts={[account]}
+        initialValues={{
+          accountId: account.id,
+          amount: '100,00',
+          description: 'Notebook',
+          categoryId: category.id,
+        }}
+        onSubmit={onSubmit}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText('Parcelas'), {
+      target: { value: '37' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Adicionar compra' }));
+
+    expect(
+      screen.getByText('Parcelas deve ser no máximo 36')
+    ).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('keeps the field to digits so no English message can leak', () => {
+    render(
+      <EntryForm
+        mode='create'
+        categories={[category]}
+        accounts={[account]}
+        initialValues={{
+          accountId: account.id,
+          amount: '100,00',
+          description: 'Notebook',
+          categoryId: category.id,
+        }}
+        onSubmit={jest.fn()}
+      />
+    );
+
+    const input = screen.getByLabelText('Parcelas') as HTMLInputElement;
+
+    fireEvent.change(input, { target: { value: '2.5' } });
+    expect(input.value).toBe('25');
+    expect(input.value).toMatch(/^\d*$/);
+
+    fireEvent.change(input, { target: { value: '3e' } });
+    expect(input.value).toMatch(/^\d*$/);
+
+    expect(screen.queryByText(/Invalid input/)).not.toBeInTheDocument();
+  });
+
   it('locks amount and parcelas when a fatura was paid', () => {
     render(
       <EntryForm

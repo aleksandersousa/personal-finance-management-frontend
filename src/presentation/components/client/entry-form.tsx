@@ -121,6 +121,9 @@ export const EntryForm: React.FC<EntryFormProps> = ({
     installmentCount: initialValues?.installmentCount ?? 1,
   }));
   const [errors, setErrors] = useState<Record<string, string[]>>({});
+  const [installmentDraft, setInstallmentDraft] = useState(() =>
+    String(initialValues?.installmentCount ?? 1)
+  );
   const [showMore, setShowMore] = useState(
     mode === 'edit' &&
       Boolean(initialValues?.issueDate) &&
@@ -163,6 +166,9 @@ export const EntryForm: React.FC<EntryFormProps> = ({
   };
 
   const changeType = (type: EntryKind) => {
+    if (type !== 'EXPENSE') {
+      setInstallmentDraft('1');
+    }
     setValues(prev => {
       const current = categories.find(c => c.id === prev.categoryId);
       return {
@@ -178,6 +184,9 @@ export const EntryForm: React.FC<EntryFormProps> = ({
 
   const selectAccount = (accountId: string) => {
     const nextId = accountId === NONE_ACCOUNT ? '' : accountId;
+    if (!nextId) {
+      setInstallmentDraft('1');
+    }
     setValues(prev => ({
       ...prev,
       accountId: nextId,
@@ -249,7 +258,8 @@ export const EntryForm: React.FC<EntryFormProps> = ({
     ? !isToday && !isYesterday
     : !isToday && !isTomorrow;
   const typeLabel = isExpense ? 'despesa' : 'receita';
-  const installmentCount = values.installmentCount ?? 1;
+  const installmentCount =
+    installmentDraft === '' ? 1 : Number(installmentDraft);
   const lockInstallmentFields =
     mode === 'edit' &&
     values.isPaid &&
@@ -467,7 +477,7 @@ export const EntryForm: React.FC<EntryFormProps> = ({
                   min={1}
                   max={36}
                   inputMode='numeric'
-                  value={String(installmentCount)}
+                  value={installmentDraft}
                   disabled={isSubmitting || lockInstallmentFields}
                   error={errors.installmentCount?.[0]}
                   helperText={
@@ -476,11 +486,9 @@ export const EntryForm: React.FC<EntryFormProps> = ({
                       : (installmentPreview ?? 'à vista')
                   }
                   onChange={e => {
-                    const next = Number(e.target.value);
-                    update(
-                      'installmentCount',
-                      Number.isInteger(next) && next > 0 ? next : 1
-                    );
+                    const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                    setInstallmentDraft(raw);
+                    update('installmentCount', raw === '' ? 1 : Number(raw));
                   }}
                   className='min-h-11'
                 />
