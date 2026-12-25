@@ -48,6 +48,13 @@ test.describe('credit card installments', () => {
     await expect(page.getByLabel('Parcelas')).toBeVisible();
     await expect(page.getByText('à vista')).toBeVisible();
 
+    await page.getByLabel('Cartão de crédito').click();
+    await page.getByRole('option').nth(0).click();
+    await expect(page.getByText(/próxima fatura/)).toBeVisible();
+    await expect(page.getByText(/nessa fatura/)).toHaveCount(0);
+    await page.getByLabel('Cartão de crédito').click();
+    await page.getByRole('option').nth(1).click();
+
     await page.getByLabel('Valor').fill('10000');
     await page.getByLabel('Descrição').fill('Notebook parcelado e2e');
     const category = page.getByRole('radio', { name: /.+/ }).nth(2);
