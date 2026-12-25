@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('entry form validation', () => {
-  test('shows the missing category in Portuguese without leaving the form', async ({
+  test('sends unauthenticated users to login instead of the new entry form', async ({
     page,
   }) => {
     await page.goto('/entries/add');
@@ -27,15 +27,18 @@ test.describe('entry form validation', () => {
     await page.goto('/entries/add');
     await page.getByLabel('Cartão de crédito').click();
     await page.getByRole('option').nth(1).click();
+    await page.getByLabel('Valor').fill('10000');
 
     const parcelas = page.getByLabel('Parcelas');
     await expect(parcelas).toBeVisible();
 
     await parcelas.fill('3');
     await expect(parcelas).toHaveValue('3');
+    await expect(page.getByText(/3x de/)).toBeVisible();
 
     await parcelas.fill('');
     await expect(parcelas).toHaveValue('');
+    await expect(page.getByText('à vista')).toBeVisible();
 
     await parcelas.fill('2');
     await expect(parcelas).toHaveValue('2');

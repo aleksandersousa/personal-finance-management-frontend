@@ -297,7 +297,7 @@ describe('EntryForm installments', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it('keeps the field to digits so no English message can leak', () => {
+  it('keeps the field to digits and documents what an invalid entry does', () => {
     render(
       <EntryForm
         mode='create'
@@ -319,10 +319,54 @@ describe('EntryForm installments', () => {
     expect(input.value).toBe('25');
     expect(input.value).toMatch(/^\d*$/);
 
+    // type='number' reports '' for an invalid value, so a stray 'e' clears the
+    // field instead of being stripped. Accepted trade-off of keeping the
+    // numeric input; pinned here so a change in behavior is noticed.
     fireEvent.change(input, { target: { value: '3e' } });
-    expect(input.value).toMatch(/^\d*$/);
+    expect(input.value).toBe('');
+
+    fireEvent.change(input, { target: { value: '1e1' } });
+    expect(input.value).toBe('11');
 
     expect(screen.queryByText(/Invalid input/)).not.toBeInTheDocument();
+  });
+
+  it('resets the parcelas draft when the card is cleared', async () => {
+    const user = userEvent.setup();
+    const originalPointerCapture = Element.prototype.hasPointerCapture;
+    const originalScrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.hasPointerCapture = jest.fn().mockReturnValue(false);
+    Element.prototype.scrollIntoView = jest.fn();
+
+    try {
+      render(
+        <EntryForm
+          mode='create'
+          categories={[category]}
+          accounts={[account]}
+          initialValues={{
+            accountId: account.id,
+            amount: '100,00',
+            description: 'Notebook',
+            categoryId: category.id,
+            installmentCount: 3,
+          }}
+          onSubmit={jest.fn()}
+        />
+      );
+
+      expect(screen.getByLabelText('Parcelas')).toHaveValue(3);
+
+      await user.click(screen.getByLabelText('Cartão de crédito'));
+      await user.click(screen.getByRole('option', { name: 'Nenhum' }));
+      await user.click(screen.getByLabelText('Cartão de crédito'));
+      await user.click(screen.getByRole('option', { name: account.name }));
+
+      expect(screen.getByLabelText('Parcelas')).toHaveValue(1);
+    } finally {
+      Element.prototype.hasPointerCapture = originalPointerCapture;
+      Element.prototype.scrollIntoView = originalScrollIntoView;
+    }
   });
 
   it('locks amount and parcelas when a fatura was paid', () => {
@@ -345,6 +389,7 @@ describe('EntryForm installments', () => {
 
     expect(screen.getByLabelText(/Valor/)).toBeDisabled();
     expect(screen.getByLabelText('Parcelas')).toBeDisabled();
+    expect(screen.getByLabelText('Parcelas')).toHaveValue(3);
     expect(
       screen.getByText(
         'Não é possível alterar o parcelamento depois que uma fatura foi paga'
