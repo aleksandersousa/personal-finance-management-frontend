@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
 
+const monthKey = (offset: number) => {
+  const now = new Date();
+  const date = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+};
+
 test.describe('edit entry installments', () => {
   test('sends unauthenticated users to login instead of the edit form', async ({
     page,
@@ -37,25 +43,12 @@ test.describe('edit entry installments', () => {
     await page.getByRole('button', { name: 'Adicionar compra' }).click();
     await expect(page).toHaveURL(/entries/);
 
-    await page.goto('/entries/add');
-    await page.getByLabel('Descrição').fill('Controle e2e');
-    await page.getByLabel('Valor').fill('5000');
-    const controlCategory = page.getByRole('radio', { name: /.+/ }).first();
-    await expect(controlCategory).toBeVisible();
-    await controlCategory.click();
-    await page.getByRole('button', { name: /Adicionar/ }).click();
-    await expect(page).toHaveURL(/entries/);
-
     const row = page.getByText('Parcelado para colapsar e2e').first();
-    const listHref = await page
-      .getByText('Parcelado para colapsar e2e')
-      .first()
-      .getAttribute('href');
-    test.skip(
-      !listHref,
-      'A compra parcelada não aparece na listagem do mês corrente; a fatura cai no mês seguinte.'
-    );
-
+    for (const offset of [0, 1, 2]) {
+      await page.goto(`/entries?month=${monthKey(offset)}`);
+      if ((await row.count()) > 0) break;
+    }
+    await expect(row).toBeVisible();
     await row.click();
     await expect(page).toHaveURL(/\/edit/);
 
