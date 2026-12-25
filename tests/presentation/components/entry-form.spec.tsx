@@ -128,6 +128,247 @@ describe('EntryForm installments', () => {
     );
   });
 
+  it('submits installmentCount 1 when the user reduces the parcelas', async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    render(
+      <EntryForm
+        mode='edit'
+        categories={[category]}
+        accounts={[account]}
+        initialValues={{
+          accountId: account.id,
+          amount: '33,33',
+          description: 'Notebook',
+          categoryId: category.id,
+          installmentCount: 3,
+        }}
+        onSubmit={onSubmit}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText('Parcelas'), {
+      target: { value: '1' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ installmentCount: 1 }),
+      expect.anything()
+    );
+  });
+
+  it('shows the missing category in Portuguese and does not submit', async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    render(
+      <EntryForm
+        mode='create'
+        categories={[category]}
+        accounts={[account]}
+        initialValues={{
+          accountId: account.id,
+          amount: '100,00',
+          description: 'Notebook',
+        }}
+        onSubmit={onSubmit}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Adicionar compra' }));
+
+    expect(screen.getByText('Categoria é obrigatória')).toBeInTheDocument();
+    expect(screen.queryByText(/Invalid input/)).not.toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('previews the next invoice for a purchase on the closing day', () => {
+    render(
+      <EntryForm
+        mode='create'
+        categories={[category]}
+        accounts={[account]}
+        initialValues={{
+          accountId: account.id,
+          issueDate: new Date(2026, 2, 3),
+        }}
+        onSubmit={jest.fn()}
+      />
+    );
+
+    expect(screen.getByText(/Vence em 10 de abril/)).toBeInTheDocument();
+  });
+
+  it('states that closing-day purchases go to the next invoice', () => {
+    render(
+      <EntryForm
+        mode='create'
+        categories={[category]}
+        accounts={[account]}
+        onSubmit={jest.fn()}
+      />
+    );
+
+    expect(screen.getByText(/próxima fatura/)).toBeInTheDocument();
+    expect(screen.queryByText(/nessa fatura/)).not.toBeInTheDocument();
+  });
+
+  it('lets the user clear the parcelas field before typing a new value', () => {
+    render(
+      <EntryForm
+        mode='edit'
+        categories={[category]}
+        accounts={[account]}
+        initialValues={{
+          accountId: account.id,
+          amount: '33,33',
+          description: 'Notebook',
+          categoryId: category.id,
+          installmentCount: 1,
+        }}
+        onSubmit={jest.fn()}
+      />
+    );
+
+    const input = screen.getByLabelText('Parcelas') as HTMLInputElement;
+
+    fireEvent.change(input, { target: { value: '' } });
+    expect(input.value).toBe('');
+
+    fireEvent.change(input, { target: { value: '2' } });
+    expect(input.value).toBe('2');
+  });
+
+  it('submits 1 when the parcelas field is left empty', async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    render(
+      <EntryForm
+        mode='create'
+        categories={[category]}
+        accounts={[account]}
+        initialValues={{
+          accountId: account.id,
+          amount: '100,00',
+          description: 'Notebook',
+          categoryId: category.id,
+        }}
+        onSubmit={onSubmit}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText('Parcelas'), {
+      target: { value: '' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Adicionar compra' }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ installmentCount: 1 }),
+      expect.anything()
+    );
+  });
+
+  it('keeps the existing range message for 37', async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    render(
+      <EntryForm
+        mode='create'
+        categories={[category]}
+        accounts={[account]}
+        initialValues={{
+          accountId: account.id,
+          amount: '100,00',
+          description: 'Notebook',
+          categoryId: category.id,
+        }}
+        onSubmit={onSubmit}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText('Parcelas'), {
+      target: { value: '37' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Adicionar compra' }));
+
+    expect(
+      screen.getByText('Parcelas deve ser no máximo 36')
+    ).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('keeps the field to digits and documents what an invalid entry does', () => {
+    render(
+      <EntryForm
+        mode='create'
+        categories={[category]}
+        accounts={[account]}
+        initialValues={{
+          accountId: account.id,
+          amount: '100,00',
+          description: 'Notebook',
+          categoryId: category.id,
+        }}
+        onSubmit={jest.fn()}
+      />
+    );
+
+    const input = screen.getByLabelText('Parcelas') as HTMLInputElement;
+
+    fireEvent.change(input, { target: { value: '2.5' } });
+    expect(input.value).toBe('25');
+    expect(input.value).toMatch(/^\d*$/);
+
+    // type='number' reports '' for an invalid value, so a stray 'e' clears the
+    // field instead of being stripped. Accepted trade-off of keeping the
+    // numeric input; pinned here so a change in behavior is noticed.
+    fireEvent.change(input, { target: { value: '3e' } });
+    expect(input.value).toBe('');
+
+    fireEvent.change(input, { target: { value: '1e1' } });
+    expect(input.value).toBe('11');
+
+    expect(screen.queryByText(/Invalid input/)).not.toBeInTheDocument();
+  });
+
+  it('resets the parcelas draft when the card is cleared', async () => {
+    const user = userEvent.setup();
+    const originalPointerCapture = Element.prototype.hasPointerCapture;
+    const originalScrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.hasPointerCapture = jest.fn().mockReturnValue(false);
+    Element.prototype.scrollIntoView = jest.fn();
+
+    try {
+      render(
+        <EntryForm
+          mode='create'
+          categories={[category]}
+          accounts={[account]}
+          initialValues={{
+            accountId: account.id,
+            amount: '100,00',
+            description: 'Notebook',
+            categoryId: category.id,
+            installmentCount: 3,
+          }}
+          onSubmit={jest.fn()}
+        />
+      );
+
+      expect(screen.getByLabelText('Parcelas')).toHaveValue(3);
+
+      await user.click(screen.getByLabelText('Cartão de crédito'));
+      await user.click(screen.getByRole('option', { name: 'Nenhum' }));
+      await user.click(screen.getByLabelText('Cartão de crédito'));
+      await user.click(screen.getByRole('option', { name: account.name }));
+
+      expect(screen.getByLabelText('Parcelas')).toHaveValue(1);
+    } finally {
+      Element.prototype.hasPointerCapture = originalPointerCapture;
+      Element.prototype.scrollIntoView = originalScrollIntoView;
+    }
+  });
+
   it('locks amount and parcelas when a fatura was paid', () => {
     render(
       <EntryForm
@@ -148,6 +389,7 @@ describe('EntryForm installments', () => {
 
     expect(screen.getByLabelText(/Valor/)).toBeDisabled();
     expect(screen.getByLabelText('Parcelas')).toBeDisabled();
+    expect(screen.getByLabelText('Parcelas')).toHaveValue(3);
     expect(
       screen.getByText(
         'Não é possível alterar o parcelamento depois que uma fatura foi paga'

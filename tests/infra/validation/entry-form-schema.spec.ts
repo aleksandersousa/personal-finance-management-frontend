@@ -8,6 +8,37 @@ const validBase = {
   dueDate: new Date(2026, 2, 10),
 };
 
+describe('entryFormSchema categoryId', () => {
+  it('reports an empty category in Portuguese', () => {
+    const result = entryFormSchema.safeParse({ ...validBase, categoryId: '' });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].message).toBe('Categoria é obrigatória');
+  });
+
+  it('reports a null category in Portuguese', () => {
+    const result = entryFormSchema.safeParse({
+      ...validBase,
+      categoryId: null,
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].message).toBe('Categoria é obrigatória');
+  });
+
+  it('never leaks an English default message', () => {
+    const result = entryFormSchema.safeParse({ ...validBase, categoryId: '' });
+
+    expect(JSON.stringify(result.error?.issues)).not.toContain('Invalid input');
+  });
+
+  it('accepts a selected category', () => {
+    const parsed = entryFormSchema.parse({ ...validBase, categoryId: 'cat-1' });
+
+    expect(parsed.categoryId).toBe('cat-1');
+  });
+});
+
 describe('entryFormSchema installmentCount', () => {
   it('accepts 1 to 36 when a card is selected', () => {
     const parsed = entryFormSchema.parse({
